@@ -1,6 +1,6 @@
 #include <iostream>
 
-#include "../ground_truth_reader.hpp"
+#include "../tracking/ground_truth_reader.hpp"
 
 int main()
 {

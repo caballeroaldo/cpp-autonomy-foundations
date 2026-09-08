@@ -7,8 +7,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin)
+set(TEST_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin/tests)
 
-add_executable(perception_pipeline
+set(PERCEPTION_PIPELINE_SOURCES
     perception_pipeline/main.cpp
     perception_pipeline/frame_loader.cpp
     perception_pipeline/trajectory_export.cpp
@@ -29,6 +30,14 @@ add_executable(perception_pipeline
     tracking/benchmark_results_export.cpp
 )
 
+# ------------------------------------
+# Production Executables
+# ------------------------------------
+
+add_executable(perception_pipeline
+    ${PERCEPTION_PIPELINE_SOURCES}
+)
+
 target_include_directories(perception_pipeline PRIVATE
     /opt/homebrew/opt/eigen/include/eigen3    
 )
@@ -38,4 +47,71 @@ add_executable(benchmark_runner
     benchmark_runner.cpp
     tracking/csv_aggregator.cpp
     tracking/benchmark_results_export.cpp
+)
+
+# ------------------------------------
+# Test Executables
+# ------------------------------------
+
+add_executable(test_hungarian
+    tests/test_hungarian.cpp
+    tracking/hungarian.cpp
+    tracking/association.cpp
+    tracking/kdtree.cpp
+    tracking/tracker.cpp
+)
+
+set_target_properties(test_hungarian PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+
+add_executable(test_cost_matrix
+    tests/test_cost_matrix.cpp
+    tracking/hungarian.cpp
+    tracking/kdtree.cpp
+)
+
+set_target_properties(test_cost_matrix PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+
+add_executable(test_csv_aggregator
+    tests/test_csv_aggregator.cpp
+    tracking/csv_aggregator.cpp
+)
+
+set_target_properties(test_csv_aggregator PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+
+add_executable(test_evaluation
+    tests/test_evaluation.cpp
+    tracking/evaluation.cpp
+    tracking/identity_evaluator.cpp
+    tracking/ground_truth_reader.cpp
+)
+
+set_target_properties(test_evaluation PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+
+add_executable(test_ground_truth_reader
+    tests/test_ground_truth_reader.cpp
+    tracking/ground_truth_reader.cpp
+)
+
+set_target_properties(test_ground_truth_reader PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+
+add_executable(test_identity_evaluator
+    tests/test_identity_evaluator.cpp
+    tracking/ground_truth_reader.cpp
+    tracking/tracker.cpp
+    tracking/identity_evaluator.cpp
+    tracking/kdtree.cpp
+)
+
+set_target_properties(test_identity_evaluator PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
 )

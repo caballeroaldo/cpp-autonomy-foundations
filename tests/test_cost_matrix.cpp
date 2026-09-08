@@ -1,8 +1,8 @@
 #include <iostream>
 #include <vector>
 
-#include "../hungarian.hpp"
-#include "../types.hpp"
+#include "../tracking/hungarian.hpp"
+#include "../tracking/types.hpp"
 
 bool testSquareMatrix()
 {

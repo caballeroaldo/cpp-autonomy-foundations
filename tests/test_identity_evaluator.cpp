@@ -1,9 +1,10 @@
 #include <iostream>
 #include <vector>
+#include <unordered_map>
 
-#include "../ground_truth_reader.hpp"
-#include "../identity_evaluator.hpp"
-#include "../tracker.hpp"
+#include "../tracking/ground_truth_reader.hpp"
+#include "../tracking/identity_evaluator.hpp"
+#include "../tracking/tracker.hpp"
 
 int main()
 {
@@ -60,6 +61,18 @@ int main()
             groundTruth,
             tracks);
 
+        std::unordered_map<int, int> identityMap;
+
+        for (const auto& assignment : assignments) {
+            if (assignment.trackId == -1) {
+                continue;
+            }
+
+            if (identityMap.find(assignment.objectId) == identityMap.end()) {
+                identityMap[assignment.objectId] = assignment.trackId;
+            }
+        }
+
         std::cout
             << "Loaded "
             << groundTruth.size()
@@ -84,7 +97,7 @@ int main()
         int switches = countIdentitySwitches(assignments);
         int fragmentations = countFragmentations(assignments);
         double continuity = averageTrackContinuity(assignments);
-        double preservation = identityPreservationRate(assignments);
+        double preservation = identityPreservationRate(assignments, identityMap);
 
         std::cout << "Temporal assignments: " << assignments.size() << "\n";
 

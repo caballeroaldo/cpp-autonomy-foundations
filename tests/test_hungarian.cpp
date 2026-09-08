@@ -2,8 +2,8 @@
 #include <string>
 #include <vector>
 
-#include "../hungarian.hpp"
-#include "../association.hpp"
+#include "../tracking/hungarian.hpp"
+#include "../tracking/association.hpp"
 
 struct HungarianTestCase
 {

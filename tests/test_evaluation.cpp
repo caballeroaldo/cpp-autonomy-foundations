@@ -1,7 +1,7 @@
 #include <iostream>
 
-#include "../evaluation.hpp"
-#include "../ground_truth_reader.hpp"
+#include "../tracking/evaluation.hpp"
+#include "../tracking/ground_truth_reader.hpp"
 
 // Reuse the same synthetic track generation
 // from test_identity_evaluator.cpp.
