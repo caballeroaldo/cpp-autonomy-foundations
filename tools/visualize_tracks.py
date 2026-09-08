@@ -153,7 +153,7 @@ def plot_tracker_frame( records: List[FrameRecord], frame_number: int , save_pat
         "tab:gray",
     ]
 
-    velocity_scale = 0.5
+    velocity_scale = 1.2
     
     legend_elements = [
     Line2D(
@@ -161,7 +161,7 @@ def plot_tracker_frame( records: List[FrameRecord], frame_number: int , save_pat
         marker="x",
         color="black",
         linestyle="None",
-        label="Prediction",
+        label="Predicted Position",
         markersize=8,
     ),
 
@@ -178,7 +178,7 @@ def plot_tracker_frame( records: List[FrameRecord], frame_number: int , save_pat
         [0], [0],
         color="black",
         linestyle="--",
-        label="Association",
+        label="Kalman Correction",
     )
 ]
 
@@ -186,6 +186,15 @@ def plot_tracker_frame( records: List[FrameRecord], frame_number: int , save_pat
         r for r in records
         if r.frame == frame_number
     ]
+
+    padding = 20
+    x_values = [r.x for r in records] + [r.pred_x for r in records]
+    y_values = [r.y for r in records] + [r.pred_y for r in records]
+
+    x_min = min(x_values) - padding
+    x_max = max(x_values) + padding
+    y_min = min(y_values) - padding
+    y_max = max(y_values) + padding
 
     if not frame_records:
         print(f"No data found for frame {frame_number}")
@@ -200,8 +209,8 @@ def plot_tracker_frame( records: List[FrameRecord], frame_number: int , save_pat
             record.pred_x,
             record.pred_y,
             marker="x",
-            s=120,
-            linewidths=2,
+            s=170,
+            linewidths=2.5,
             color=color,
             zorder=1
         )
@@ -222,8 +231,8 @@ def plot_tracker_frame( records: List[FrameRecord], frame_number: int , save_pat
             [record.pred_y, record.y],
             color=color,
             linestyle="--",
-            linewidth=1,
-            alpha=0.35,
+            linewidth=1.5,
+            alpha=0.5,
             zorder=0
         )
 
@@ -232,12 +241,13 @@ def plot_tracker_frame( records: List[FrameRecord], frame_number: int , save_pat
             record.y,
             record.vel_x * velocity_scale,
             record.vel_y * velocity_scale,
-            width=0.2,
-            head_width=3,
-            head_length=4,
+            width=0.25,
+            head_width=4,
+            head_length=5,
             length_includes_head=True,
             color=color,
-            zorder=2
+            zorder=2,
+            alpha=0.8
         )
 
         plt.text(
@@ -255,12 +265,14 @@ def plot_tracker_frame( records: List[FrameRecord], frame_number: int , save_pat
             zorder=4
         )
 
-    plt.title(f"KD-Tree Tracker Debug View\nFrame {frame_number}")
+    plt.title(f"Autonomous Perception Tracker\n" f"Crossing Demo + Hungarian Association | Frame {frame_number}")
     plt.xlabel("X Position")
     plt.ylabel("Y Position")
-    plt.legend(handles=legend_elements, bbox_to_anchor=(1.05,1), loc="upper left")
+    plt.legend(handles=legend_elements, bbox_to_anchor=(1.02,1), loc="upper left", fontsize=10)
     plt.grid(True)
-    plt.gca().set_aspect("equal", adjustable="datalim")
+    plt.gca().set_aspect("equal")
+    plt.xlim(x_min,x_max)
+    plt.ylim(y_min,y_max)
     plt.tight_layout()
     plt.savefig(save_path, dpi=200, bbox_inches="tight")
     plt.show()
@@ -297,12 +309,26 @@ def main() -> int:
         help="Directory containing exported CSV files."
     )
 
+    parser.add_argument(
+        "--save-dir",
+        type=Path,
+        default=None,
+        help="Directory where generated images will be written."
+    )
+
     args = parser.parse_args()
     script_dir = Path(__file__).resolve().parent
     if args.output is None:
         output_dir = script_dir / "output"
     else:
         output_dir = args.output.resolve()
+
+    if args.save_dir is None:
+        save_dir = output_dir
+    else:
+        save_dir = args.save_dir.resolve()
+    
+    save_dir.mkdir(parents=True, exist_ok=True)
 
     try:
         if args.list_frames:
@@ -314,8 +340,8 @@ def main() -> int:
                 output_dir / "frame_data.csv"
             )
             tracker_save_path = (
-                output_dir /
-                f"tracker_frame_{args.frame}.png"
+                save_dir /
+                f"tracker_frame_{args.frame:02d}.png"
             )
             plot_tracker_frame(
                 frame_records,
@@ -324,7 +350,7 @@ def main() -> int:
             )
         else:
             trajectory_save_path = (
-                output_dir /
+                save_dir /
                 "trajectory_plot.png"
             )
             tracks = load_tracks(output_dir)

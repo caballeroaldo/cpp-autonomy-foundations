@@ -1,259 +1,299 @@
-# Multi-Frame Object Tracker (C++)
+# Tracking Library
 
-This project implements a modular multi-frame object tracker in C++ that maintains object identities across sequential frames using KD-tree accelerated nearest-neighbor matching.
+The `tracking/` directory contains the reusable algorithms, data structures, evaluation framework, and reporting components used throughout the autonomous perception platform.
 
-The tracker was developed as part of a larger roadmap toward autonomous systems and perception engineering, focusing on spatial data structures, state management, and real-time systems thinking.
+The library was developed from first principles to emphasize modular software design, reusable components, and quantitative evaluation rather than relying on existing perception frameworks.
 
----
-
-# Project Goals
-
-The goal of this project was to progressively build a simplified perception-style tracking pipeline from scratch using modern C++ concepts and spatial algorithms.
-
-The tracker evolves through several stages:
-
-1. Brute-force nearest-neighbor matching
-2. KD-tree accelerated spatial search
-3. Multi-frame tracking with persistent IDs
-4. Track lifecycle management
-5. Trajectory history and frame-aware observations
+The tracking library is intentionally independent of the perception pipeline, allowing tracking functionality to be reused across multiple executables, benchmark scenarios, and future perception systems.
 
 ---
 
-# Features
+# Library Responsibilities
 
-## Tracking Features
+The tracking library is responsible for the complete object tracking workflow, including:
 
-- Multi-frame object tracking
-- Persistent track identities
-- Frame-aware trajectory history
-- New track creation for unseen objects
-- Missed-frame handling
-- Automatic stale-track deletion
+- Multi-object tracking
+- Runtime-selectable data association
+- State estimation
+- Track lifecycle management
+- Quantitative evaluation
+- Benchmark reporting
 
----
-
-## Spatial Search Features
-
-- KD-tree accelerated nearest-neighbor matching
-- Recursive spatial partitioning
-- Axis-aligned pruning
-- Approximate `O(log n)` average spatial queries
+Rather than implementing application-specific logic, the library provides reusable building blocks consumed by the perception pipeline and benchmark runner.
 
 ---
 
-## Software Engineering Features
+# Design Philosophy
 
-- Modular multi-file C++ architecture
-- Shared data structures (`Point`, `Track`, `Observation`)
-- Separation of KD-tree and tracking logic
-- Helper-based output formatting
-- Manual memory cleanup for KD-tree nodes
+The library follows several architectural principles.
+
+## Modular Design
+
+Each subsystem owns a single responsibility.
+
+Examples include:
+
+- Tracking
+- Data association
+- State estimation
+- Evaluation
+- Reporting
+
+This separation minimizes coupling while improving maintainability and extensibility.
 
 ---
 
-# Project Structure
+## Reusable Components
+
+Tracking algorithms are implemented independently of executable programs.
+
+The perception pipeline consumes the tracking library rather than implementing tracking algorithms directly.
+
+This allows the same tracking components to be reused across multiple applications and benchmark workflows.
+
+---
+
+## Quantitative Evaluation
+
+Evaluation is treated as a first-class subsystem rather than an afterthought.
+
+Tracking quality is measured using reproducible quantitative metrics instead of relying solely on visual inspection.
+
+---
+
+# Library Architecture
 
 ```text
-Tracking/
-├── main.cpp
-├── tracker.hpp
-├── tracker.cpp
-├── kdtree.hpp
-├── kdtree.cpp
-├── types.hpp
-├── README.md
-└── object-tracker.cpp
+                    Frame Detections
+                            │
+                            ▼
+                    State Prediction
+                            │
+                            ▼
+                    Data Association
+                            │
+                            ▼
+                     Kalman Correction
+                            │
+                            ▼
+                   Track Management
+                            │
+                            ▼
+                      Evaluation
+                            │
+                            ▼
+                       Reporting
 ```
 
---- 
-
-# File Responsibilities
-
-## `types.hpp`
-
-Defines shared data structures used across the tracker:
-
-- `Point`
-- `Observation`
-- `Track`
+Each stage performs one well-defined responsibility before passing results to the next subsystem.
 
 ---
 
-## `kdtree.hpp / kdtree.cpp`
+# Core Components
 
-Contains:
-- KD-tree construction
-- Recursive nearest-neighbor search
-- Spatial partitioning logic
-- Tree cleanup and memory management
+## Tracker Screenshot
 
----
+<p align="center">
+    <img
+        src="../docs/images/tracking_demo/tracker_frame_08.png"
+        alt="Tracker Frame 8 of Crossing Demo"
+        width="750">
+</p>
 
-## `tracker.hpp / tracker.cpp`
+<p align="center">
+    <em>
+        Tracker visualization showing predicted positions, corrected state estimates, Kalman corrections, estimated velocities,
+        and persistent track identities during the crossing benchmark
+    </em>
+</p>
 
-Contains:
-- Track printing helpers
-- Matching utilities
-- Trajectory formatting
-- Output helpers
 
----
+## Tracking
 
-## `main.cpp`
+Responsible for maintaining persistent object identities across sequential frames.
 
-Handles:
-- Frame processing loop
-- Detection input
-- KD-tree integration
+Responsibilities include:
+
+- Track creation
+- Track deletion
+- Observation history
+- Missed-frame handling
 - Track lifecycle management
 
 ---
 
-# KD-Tree Matching
+## Data Association
 
-The tracker originally used brute-force matching:
+Provides interchangeable association algorithms.
 
-```text
-for each detection:
-    compare against every track
-```
+Current implementations include:
 
-This approach scales poorly as the number of tracks increases.
+- KD-tree accelerated Greedy association
+- Hungarian optimal assignment
 
-To improve spatial query performance, the tracker was upgraded to use a KD-tree for nearest-neighbor search.
-
-The KD-tree:
-- recursively partitions space
-- alternates between x/y splitting axes
-- prunes regions that cannot contain closer points
-
-This reduces average nearest-neighbor query complexity from:
-
-```text
-O(n)
-```
-
-to approximately:
-
-```text
-O(log n)
-```
-
-for balanced spatial distributions.
+Association algorithms are runtime selectable through the project configuration.
 
 ---
 
-# Example Demo Run
+## State Estimation
 
-## Input
+Implements a constant-velocity Kalman Filter responsible for:
 
-```text
-Frame 1:
-(100,200)
-(300,400)
+- State prediction
+- Measurement correction
+- Velocity estimation
+- Prediction error tracking
 
-Frame 2:
-(105,205)
-(298,398)
-(700,700)
-
-Frame 3:
-(110,210)
-(705,705)
-```
+The Kalman filter operates independently of the association algorithm.
 
 ---
 
-## Output
+## Evaluation Framework
+
+Measures tracking quality using quantitative metrics.
+
+Current metrics include:
+
+- Identity switches
+- Track fragmentations
+- Average track continuity
+- Identity preservation rate
+- Prediction error
+
+Evaluation is performed independently of the tracking implementation, allowing different tracking approaches to be compared consistently.
+
+---
+
+## Reporting Framework
+
+Generates structured experiment artifacts.
+
+Current outputs include:
+
+- Track history CSV
+- Frame state CSV
+- Evaluation report (Markdown)
+- Benchmark report (CSV)
+- Aggregated benchmark results (CSV)
+- Aggregated benchmark summary (Markdown)
+
+The reporting framework separates machine-readable outputs from human-readable documentation.
+
+---
+
+# Directory Structure
 
 ```text
-====================================
-Frame 2
-====================================
+tracking/
 
-[Match] (105, 205) -> Track 0
-[Match] (298, 398) -> Track 1
-[New]   (700, 700) -> Track 2
-
-Track 0 [missed=0]
-  Path: F1(100,200) -> F2(105,205)
-
-Track 1 [missed=0]
-  Path: F1(300,400) -> F2(298,398)
-
-Track 2 [missed=0]
-  Path: F2(700,700)
-
-====================================
-Frame 3
-====================================
-
-[Match] (110, 210) -> Track 0
-[Match] (705, 705) -> Track 2
-
-Track 0 [missed=0]
-  Path: F1(100,200) -> F2(105,205) -> F3(110,210)
-
-Track 1 [missed=1]
-  Path: F1(300,400) -> F2(298,398)
-
-Track 2 [missed=0]
-  Path: F2(700,700) -> F3(705,705)
+association.*
+benchmark_results_export.*
+config.*
+csv_aggregator.*
+csv_report_export.*
+evaluation.*
+ground_truth_reader.*
+hungarian.*
+identity_evaluator.*
+kalman_filter.*
+kdtree.*
+metrics.*
+report_export.*
+tracker.*
+types.*
+README.md
 ```
 
 ---
 
-# Tested Scenarios
+# Tracking Workflow
 
-The tracker was tested against several tracking scenarios, including:
+The tracking library processes detections using the following workflow.
 
-- Basic one-to-one matching
-- New object creation
-- Temporary object disappearance
-- Stale-track deletion
-- Dense point clusters
-- Crossing-object scenarios
-- Far-distance threshold rejection
+```text
+Frame Detections
+        │
+        ▼
+Prediction
+        │
+        ▼
+Association
+        │
+        ▼
+Kalman Update
+        │
+        ▼
+Track Management
+        │
+        ▼
+Evaluation
+        │
+        ▼
+Reporting
+```
 
----
-
-# Current Limitations
-
-The current implementation intentionally keeps the matching strategy simple.
-
-Known limitations:
-
-- Greedy matching is not globally optimal
-- Terminal-based detections only
-- No motion prediction (Kalman filtering)
-- No OpenCV or graphical visualization yet
-- No Hungarian assignment optimization
-
----
-
-# Future Improvements
-
-Planned upgrades include:
-
-- Hungarian algorithm assignment
-- Kalman filter trajectory prediction
-- OpenCV trajectory visualization
-- Video/simulation-based detections
-- Real-time perception pipeline integration
+Each subsystem consumes the output of the previous stage while remaining logically independent.
 
 ---
 
-# Learning Outcomes
+# Public Interfaces
 
-This project strengthened understanding of:
+The tracking library exposes reusable interfaces for:
 
-- KD-tree spatial data structures
-- Recursive nearest-neighbor search
-- Multi-frame object tracking
-- State management over time
-- Spatial query optimization
-- Real-time systems thinking
-- Modular C++ software architecture
+- KD-tree nearest-neighbor search
+- Data association
+- Kalman filtering
+- Multi-object tracking
+- Ground truth loading
+- Identity evaluation
+- Benchmark evaluation
+- Report generation
 
-The tracker serves as a foundational step toward larger perception and autonomous systems projects.
+These interfaces are consumed by the perception pipeline while remaining independent of application-specific logic.
+
+---
+
+# Testing
+
+The tracking library is validated through independent C++ test executables.
+
+Current validation includes:
+
+- Hungarian assignment
+- Cost matrix generation
+- Ground truth parsing
+- Identity evaluation
+- Evaluation framework
+- Benchmark CSV aggregation
+
+All test executables are built through the project's CMake build system and are located in:
+
+```text
+bin/tests/
+```
+
+---
+
+# Future Extensions
+
+The modular architecture was intentionally designed to support future tracking improvements.
+
+Planned extensions include:
+
+- Mahalanobis gating
+- Constant-acceleration motion model
+- Adaptive tracking parameters
+- Additional association strategies
+- Sensor fusion
+- Learned motion models
+
+These additions can be incorporated without requiring major architectural changes to the existing tracking library.
+
+---
+
+# Related Documentation
+
+- [Repository Overview](../README.md)
+- [Project Architecture](../docs/PROJECT_ARCHITECTURE.md)
+- [Perception Pipeline](../perception_pipeline/README.md)
+- [Developer Guide](../docs/DEVELOPER_GUIDE.md)

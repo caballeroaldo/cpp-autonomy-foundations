@@ -1,373 +1,260 @@
-# C++ Practice & Autonomous Systems Preparation
+# C++ Autonomy Foundations
 
-This repository contains my C++ projects and systems-focused engineering work as I build toward developing software for autonomous driving, perception, robotics, and real-time systems.
+A milestone-driven repository documenting my progression from learning modern C++ fundamentals to architecting and implementing a modular, production-inspired autonomous perception tracking and benchmarking platform.
 
-In addition to implementing tracking algorithms from first principles, this repository emphasizes reproducible evaluation through a configurable benchmark suite, allowing tracking approaches to be compared across standardized perception scenarios.
+Rather than relying on existing perception frameworks, every major component is implemented from first principles to develop a deeper understanding of the algorithms, software architecture, and engineering practices used in modern autonomous systems.
 
-This repository follows a milestone-based development approach where each project builds upon the previous one to gradually construct the foundations of an autonomous perception stack.
+---
 
-Rather than relying on existing perception frameworks, each component is implemented from first principles to develop a deeper understanding of the algorithms, data structures, software architecture, and evaluation techniques used in modern perception systems.
+# Project Goals
 
-The goal of this repository is to strengthen:
+This repository was created to strengthen the foundations required for software engineering roles in autonomous driving, robotics, and perception systems.
 
-- Core C++ programming skills
+Major focus areas include:
+
+- Modern C++ software engineering
 - Data structures and algorithms
-- Systems thinking
-- Spatial reasoning and tracking
-- Foundations for autonomous perception systems
+- Spatial search and nearest-neighbor queries
+- Multi-object tracking
+- State estimation
+- Quantitative evaluation
+- Benchmark automation
+- Software architecture and modular design
+
+## Why This Project?
+
+Many perception projects rely heavily on existing frameworks and libraries.
+
+The objective of this repository is different.
+
+Every major component—from spatial indexing to state estimation, evaluation, benchmarking, and reporting—is implemented from first principles to develop a deeper understanding of the algorithms, software architecture, and engineering practices used in modern autonomous perception systems.
+
+The emphasis is not only on building working software, but also on understanding how these systems are designed, evaluated, and maintained.
+
+---
+## Project Preview
+
+<p align="center">
+    <img
+        src="docs/images/tracking_demo/tracking_demo_crossing.gif"
+        alt="Autonomous Perception Tracking Demo"
+        width="750">
+</p>
+
+<p align="center">
+    <em>
+        Crossing benchmark demonstrating persistent multi-object tracking using
+        Hungarian assignment and Kalman filter state estimation.
+    </em>
+</p>
 
 ---
 
-## Highlights
+# Repository Progression
 
-- Modular C++ multi-object tracking system
-- Modular data association framework
-- KD-tree accelerated greedy association
-- Hungarian optimal assignment
-- Runtime-selectable association algorithms
-- Constant-velocity Kalman Filter state estimation
-- Synthetic benchmark generation and quantitative evaluation
-- Quantitative prediction error evaluation
-- Trajectory visualization
-- Interactive tracker debugging and visualization tools
-- Reproducible perception benchmark suite
+One of the goals of this repository is to document the progression from learning the language to applying it to increasingly complex engineering systems.
+
+```text
+Modern C++ Fundamentals
+            │
+            ▼
+Data Structures & Algorithms
+            │
+            ▼
+Spatial Search (KD-Tree)
+            │
+            ▼
+Multi-Object Tracking
+            │
+            ▼
+Kalman Filter State Estimation
+            │
+            ▼
+Evaluation Framework
+            │
+            ▼
+Benchmark Automation
+            │
+            ▼
+Autonomous Perception Platform
+```
+
+Each milestone builds upon the previous one while emphasizing modular software design and reproducible experimentation.
 
 ---
 
-# 📁 Repository Structure
+# Repository Structure
 
 ```text
 cpp-autonomy-foundations/
-├── basics/
-├── data_structures/
-├── tracking/
-├── perception_pipeline/
+
+├── basics/                 # Modern C++ language fundamentals
+├── data_structures/         # Foundational algorithms and data structures
+├── tracking/                # Reusable tracking and evaluation library
+├── perception_pipeline/     # End-to-end perception executable
+│   └── frames/              # Synthetic benchmark datasets
+├── tests/                   # Standalone C++ validation programs
+├── tools/                   # Dataset generation and visualization utilities
+├── docs/                    # Architecture and developer documentation
+├── output/                  # Generated benchmark artifacts
+├── bin/                     # Production and test executables
 └── README.md
 ```
 
----
+## Technology Stack
 
-## Basics/
+### Languages
 
-Introductory programs focused on core C++ concepts:
+- C++17
+- Python 3
 
-- Input/output (`cin`, `cout`)
-- Control flow (`if`, `switch`, loops)
-- Input validation
-- Basic problem solving
+### Libraries
 
-### Current Programs
+- Eigen
+- Matplotlib
 
-- `hello.cpp` – user input and output
-- `calculator.cpp` – basic arithmetic with error handling
-- `even-odd.cpp` – determining if user input is an even or odd integer
-- `vector-average.cpp` – finding the average of a collection of numbers using vectors
-- `max-number.cpp` – finding the maximum value in a collection
+### Build System
 
----
+- CMake
 
-## DataStructures/
+### Core Algorithms
 
-Programs focused on building fundamental data structures and algorithms.
+- KD-Tree
+- Hungarian Assignment
+- Greedy Association
+- Constant-Velocity Kalman Filter
 
-### Current Programs
+### Engineering
 
-- `distance-two-points.cpp` – computes the distance between two `(x,y)` coordinates
-- `nearest-point.cpp` – returns the nearest point in a collection relative to a queried point
-- `kdtree.cpp` – implements a 2D KD-Tree using recursive spatial partitioning and nearest-neighbor search
-
-### Key Concepts
-
-- Recursive tree construction
-- Spatial partitioning
-- Nearest-neighbor search
-- Search pruning
-- Algorithm optimization
+- Modular Software Architecture
+- Benchmark Automation
+- Quantitative Evaluation
 
 ---
 
-## Tracking/
+# Major Components
 
-Projects focused on object tracking and state management across frames.
+## Basics
 
-### Multi-Frame Object Tracker ⭐
+Modern C++ programming exercises covering language fundamentals, problem solving, and object-oriented programming.
 
-A modular C++ tracking system that maintains object identities across sequential frames using:
+## Data Structures
 
-- KD-tree accelerated data association
-- Frame-aware observations
-- Persistent track identities
-- Trajectory history
-- Missed-frame handling
-- Automatic stale-track deletion
+Implementations of spatial search algorithms including a recursive 2D KD-tree used by the perception pipeline.
 
-### Key Concepts
+## Tracking Library
 
-- Multi-frame tracking
-- State management over time
-- Object lifecycle management
-- KD-tree integration
-- Real-time systems thinking
+A reusable tracking framework implementing:
+
+- Multi-object tracking
+- KD-tree nearest-neighbor association
+- Hungarian optimal assignment
+- Constant-velocity Kalman filtering
+- Track lifecycle management
+- Quantitative evaluation
+- Benchmark reporting
 
 See: `tracking/README.md`
 
 ---
 
-## PerceptionPipeline/
+## Perception Pipeline
 
-Projects focused on moving from manually entered detections toward perception-style data pipelines.
+A modular perception pipeline that processes sequential frame detections, maintains object identities across time, evaluates tracking performance, and generates reproducible benchmark artifacts.
 
-The perception pipeline includes a configurable benchmark generation framework that produces reproducible synthetic datasets for evaluating motion models, track management, and data association.
+Major capabilities include:
 
-### Current Features
+- Runtime-selectable association algorithms
+- Kalman filter state estimation
+- Scenario-based benchmark datasets
+- Quantitative evaluation metrics
+- Automated benchmark execution
+- CSV and Markdown report generation
+- Python visualization tools
 
-- File-based frame ingestion
-- Automatic frame discovery
-- Runtime-selectable data association
-      - KD-tree Greedy association
-      - Hungarian optimal assignment
-- Association benchmarking framework
-- Association runtime evaluation
-- Constant-velocity Kalman filter state estimation
-- Tuned Kalman filter parameters
-- Standalone Kalman filter validation
-- Configurable tracker parameters
-- Prediction error evaluation
-- Scenario-based benchmark generation
-- Reproducible benchmark suite
-- Trajectory export (CSV)
-- Frame state export (CSV)
-- Trajectory visualization
-- Tracker debug visualization (CLI)
-
-# ✅ Testing & Validation
-
-The perception pipeline includes multiple layers of verification to ensure correctness and reproducibility.
-
-Current validation includes:
-
-- Hungarian assignment unit tests
-- Regression tests derived from benchmark failures
-- Synthetic benchmark scenarios
-- Quantitative runtime benchmarking
-- Prediction error evaluation
-- Comparative evaluation between Greedy and Hungarian assignment
-
-### Pipeline Architecture
-
-```text
-Scenario-based benchmark generation
-          ↓
-Frame Files
-          ↓
-Frame Loader
-          ↓
-Kalman State Estimation
-          ↓
-Data Association
-   ├── Greedy (KD-tree)
-   └── Hungarian
-          ↓
-Tracker Update
-          ↓
-Evaluation Metrics
-          ↓
-      ┌───────────────┐
-      │               │
-Trajectory Export   Frame Export
-      │               │
-      ▼               ▼
-Trajectory Plot   Tracker Debug View
-```
-
-### Trajectory Visualization
-
-![Trajectory Plot](perception_pipeline/output/trajectory_plot.png)
-
-Shows the corrected Kalman filter state estimate for each tracked object across the entire sequence.
-
-The visualization utility supports both trajectory plots and frame-level tracker debugging through a command-line interface, allowing different visualization modes without modifying the source code.
+See: `perception_pipeline/README.md`
 
 ---
 
-### Tracker Debug Visualization
+# Key Engineering Highlights
 
-![Tracker Debug View](perception_pipeline/output/tracker_frame_10.png)
-
-Shows the internal state of the tracker for a single frame, including Kalman filter predictions, corrected state estimates, association errors, velocity estimates, and persistent track identities.
+- Modular C++ perception pipeline built from first principles
+- Runtime-selectable Greedy and Hungarian data association
+- Custom KD-tree nearest-neighbor search
+- Constant-velocity Kalman filter tracking
+- Identity-switch and fragmentation evaluation
+- Automated benchmark runner
+- Structured CSV and Markdown reporting
+- CMake-based build system
+- Python visualization and debugging tools
 
 ---
+## Quick Start
 
-# 🛠️ How to Compile and Run
-
-### Compile
+### Configure
 
 ```bash
-clang++ -std=c++17 -Wall -Wextra Basics/calculator.cpp -o calculator
+cmake -S . -B build
+```
+
+### Build
+
+```bash
+cmake --build build
 ```
 
 ### Run
 
 ```bash
-./calculator
+./bin/perception_pipeline \
+perception_pipeline/frames/prediction_demo_clean \
+hungarian
 ```
 
 ---
 
-# 🎯 Autonomous Systems Roadmap
+# Documentation
 
-## Phase 1 — C++ Fundamentals ✅
+Additional project documentation is available in:
 
-### Projects
-
-- Hello Input
-- Calculator
-- Even/Odd
-- Vector Average
-- Max Number
-
-### Skills
-
-- Loops
-- Conditionals
-- Functions
-- Vectors
-- Input validation
+- [Project Architecture](docs/PROJECT_ARCHITECTURE.md)
+- [Tracking Library](tracking/README.md)
+- [Perception Pipeline](perception_pipeline/README.md)
+- [Developer Guide](docs/DEVELOPER_GUIDE.md)
+- [Project Decisions](docs/PROJECT_DECISIONS.md)
+- [Project Roadmap](docs/PROJECT_ROADMAP.md)
 
 ---
+## Version 1.0
 
-## Phase 2 — Spatial Algorithms ✅
+Completed:
 
-### Projects
-
-- Distance Between Points
-- Nearest Neighbor Search
-- KD-Tree
-
-### Skills
-
-- Geometry
+- Modern C++ foundations
 - Spatial search
-- Recursion
-- KD-tree construction
-- Search optimization
-
----
-
-## Phase 3 — Tracking Systems ✅
-
-### Projects
-
-- Multi-Frame Object Tracker
-
-### Skills
-
-- Persistent object identities
-- Trajectory history
-- KD-tree accelerated matching
-- Lifecycle management
-- State management over time
-
----
-
-## Phase 4 — Perception Pipeline Foundations 🚧
-
-### Completed
-
-- File-based detection ingestion
-- KD-tree accelerated data association
-- Constant-velocity Kalman Filter state estimation
-- Kalman parameter tuning
-- Standalone Kalman filter validation
-- Configurable tracker parameters
-- Prediction error evaluation
-- Scenario-based benchmark generation framework
-- Benchmark suite documentation
-- Aceelaeration benchmark
-- Curved-motion benchmark
-- Occlusion benchmark
-- False-detection benchmark
-- Cross-vehicle benchmark
-- Trajectory visualization
-- Tracker debug visualization
+- Multi-object tracking
+- Kalman filter state estimation
 - Hungarian assignment
-- Runtime-selectable association framework
-- Association benchmarking
-- Hungarian regression test suite
-- Hungarian unit test suite
+- Quantitative evaluation framework
+- Automated benchmark platform
+- Engineering tooling and CMake migration
 
-### Next Milestone
 
-- Identity-switch evaluation
+## Version 2.0 Roadmap
+
+Planned future work includes:
+
+- OpenCV video input
+- YOLO-based object detection
 - Mahalanobis gating
-- Adaptable association thresholds
+- Constant-acceleration motion model
+- ROS integration
+- Sensor fusion
+- Real-world perception datasets
 
 ---
 
-# 🏁 Current Milestone
+# Philosophy
 
-Completed
+This repository emphasizes understanding systems from first principles before introducing third-party frameworks.
 
-- ✅ KD-tree implementation
-- ✅ Multi-frame tracking
-- ✅ Constant-velocity prediction
-- ✅ Benchmark generation
-- ✅ Prediction error evaluation
-- ✅ Trajectory visualization
-- ✅ Tracker debug visualization
-- ✅ Constant-velocity Kalman filter
-- ✅ Visualization command-line interface
-- ✅ Robust benchmark scenarios
-- ✅ Hungarian assignment
-- ✅ Runtime-selectable association framework
-- ✅ Association benchmarking
-- ✅ Hungarian regression test suite
-- ✅ Hungarian unit test suite
-
-Currently Working On
-
-- 🚧 Identity-switch evaluation
-- 🚧 Comparative association analysis
-
-Future Goals
-
-- ⬜ Benchmark Automation
-- ⬜ Adaptive Kalman filter tuning
-- ⬜ Constant-acceleration motion model
-- ⬜ Animated tracker visualization
-- ⬜ OpenCV integration
-- ⬜ Video-based perception
-- ⬜ Real sensor integration
-
----
-
-# 🚀 Current Focus
-
-Building a perception pipeline foundation by separating:
-
-```text
-Scenario-based Benchmark Generator
-          ↓
-Frame Files
-          ↓
-Frame Loader
-          ↓
-Kalman State Estimation
-          ↓
-Data Association
-          ↓
-Tracking Update
-          ↓
-Evaluation
-          ↓
-Visualization
-```
-
----
-
-# 📌 Notes
-
-- This repository focuses on incremental learning and systems development.
-- Projects evolve from foundational C++ concepts into larger autonomy-oriented systems.
-- All implementations are built from scratch to develop a deeper understanding of the underlying algorithms and architecture.
-- The long-term goal is to build toward perception, tracking, and autonomous systems software.
+The objective is not only to build working software, but also to understand the engineering decisions, software architecture, and evaluation methodologies behind modern autonomous perception systems.

@@ -3,11 +3,25 @@ project(cpp_autonomy_foundations
     VERSION 1.0
     DESCRIPTION "A modular autonomous perception tracking and benchmarking platform"
     LANGUAGES CXX)
+
+# ------------------------------------
+# Project Configuration
+# ------------------------------------
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+
+# ------------------------------------
+# Output Directories
+# ------------------------------------
+
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin)
 set(TEST_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin/tests)
+
+# ------------------------------------
+# Source Lists
+# ------------------------------------
 
 set(PERCEPTION_PIPELINE_SOURCES
     perception_pipeline/main.cpp
@@ -115,3 +129,11 @@ add_executable(test_identity_evaluator
 set_target_properties(test_identity_evaluator PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
 )
+
+# --------------------------------------------------
+# Future Targets
+# --------------------------------------------------
+
+# Libraries
+# Documentation
+# Packaging
