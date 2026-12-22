@@ -51,9 +51,10 @@ define Kalman/solver diagnostics on `tracking_core`, and presentation diagnostic
 on the executable. The legacy `velocitySmoothing` field is retained and remains
 unused by the Kalman workflow.
 
-The class and executable integration are implemented. Permanent direct tracker
-unit tests are the next approved milestone step; current validation uses the
-existing regression suite, benchmark comparisons, and a temporary consumer smoke.
+The class, executable integration, and permanent direct tracker tests are
+implemented. Run the direct cases with `ctest --test-dir build -L tracker --output-on-failure`;
+see the [test guide](../tests/README.md) for coverage.
+Final regression/benchmark and cross-platform acceptance remain subsequent steps.
 
 ## Algorithm contracts
 

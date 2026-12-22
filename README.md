@@ -62,14 +62,15 @@ tests. Headless plots save without opening windows; `--show` opts into a GUI.
 `MultiObjectTracker` now owns frame-update sequencing and lifecycle state in the
 `tracking_core` CMake library. The executable handles inputs, diagnostics,
 evaluation, and artifact publication. The approved extraction is in progress:
-result types and integration are implemented; dedicated tracker unit tests and
-final cross-platform acceptance are the next steps.
+result types, integration, and dedicated tracker unit tests are implemented;
+final regression/benchmark and cross-platform acceptance remain next.
 
 ## Version 1.0 audit status
 
 The Version 1.0 audit is closed. All five repair steps are complete. Local
-validation passes all 35 CTest entries and all 14 benchmark experiments, and the
-user confirmed passing Ubuntu and macOS CI jobs after the portable-header fix.
+validation at audit closure passed all 35 CTest entries and all 14 benchmark
+experiments, and the user confirmed passing Ubuntu and macOS CI jobs after the
+portable-header fix.
 See the [audit record](docs/V1_AUDIT.md) for evidence, validation scope, and limits.
 
 Greedy association applies a distance gate; tracker Hungarian association currently

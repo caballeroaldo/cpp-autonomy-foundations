@@ -29,9 +29,10 @@ and timing, handles console presentation, evaluates histories, and publishes fil
 `FrameState` and `FrameRecord` remain in `tracking/frame_result.hpp`, independent
 of the exporter. A unified detection interface remains a later roadmap step.
 
-The extraction's result types and integration are implemented. Dedicated direct
-tracker unit tests and the final cross-platform acceptance pass remain subsequent
-steps of this milestone; they have not been performed as part of step 2.
+The extraction's result types, integration, and dedicated direct tracker unit
+tests are implemented. The tests link `tracking_core` and cover lifecycle,
+empty frames, stable IDs, reset, and validation under both association methods.
+Final regression/benchmark and cross-platform acceptance remain subsequent steps.
 
 ## Data flow
 

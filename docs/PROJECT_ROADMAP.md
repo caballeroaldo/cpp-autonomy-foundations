@@ -7,8 +7,8 @@ validation and user-confirmed passing Ubuntu and macOS CI jobs. The
 [audit record](V1_AUDIT.md) documents the evidence and remaining scope limits.
 
 The orchestration extraction is in progress: shared result types, the
-`MultiObjectTracker` implementation, and pipeline integration are implemented.
-Dedicated direct unit tests and final regression/CI acceptance remain next.
+`MultiObjectTracker` implementation, pipeline integration, and dedicated direct
+unit tests are implemented. Final regression/benchmark and CI acceptance remain next.
 
 The development sequence is:
 

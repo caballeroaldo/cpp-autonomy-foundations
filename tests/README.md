@@ -15,19 +15,20 @@ ctest --test-dir build --output-on-failure
 ./build/bin/benchmark_runner
 ```
 
-All 35 CTest entries pass locally, and the user confirmed passing full-profile
-Ubuntu and macOS CI jobs after the portable-header fix. No known failures are
-disabled or marked as expected failures. See [the audit record](../docs/V1_AUDIT.md)
-for local versions, CI evidence, additional checks, and validation limits.
+The full profile contains 46 CTest entries, including 11 direct tracker cases.
+The user-confirmed Ubuntu and macOS CI passes apply to the 35-entry audit suite,
+before the orchestration extraction. No known failures are disabled or marked as
+expected failures. See [the audit record](../docs/V1_AUDIT.md) for the audit's local
+versions, CI evidence, additional checks, and validation limits.
 
 ## Profiles
 
 | Configuration | Discovered CTest entries | Dependencies |
 | --- | ---: | --- |
 | `BUILD_TESTING=OFF` | 0 | C++ compiler, CMake, Eigen |
-| Tests on, Python unavailable | 13 | C++ compiler, CMake, Eigen; CMake warns about omissions |
-| Default tests with Python 3.10+ | 34 | Above plus Python standard library |
-| `AUTONOMY_TEST_VISUALIZATION=ON` | 35 | Above plus `requirements.txt`; missing packages fail configuration |
+| Tests on, Python unavailable | 24 | C++ compiler, CMake, Eigen; CMake warns about omissions |
+| Default tests with Python 3.10+ | 45 | Above plus Python standard library |
+| `AUTONOMY_TEST_VISUALIZATION=ON` | 46 | Above plus `requirements.txt`; missing packages fail configuration |
 
 Filter tests with `ctest --test-dir build -L baseline`, `-L regression`, or
 `-L python`, adding `--output-on-failure`. The six original component entries keep
@@ -35,8 +36,31 @@ the `baseline` label. The plotting/GIF entry also carries `visualization`.
 Executables live under `<build>/bin/tests/`, not a source-tree `bin/` folder.
 Multi-configuration builds require `ctest --test-dir <build> -C Release`.
 
+Run only the direct `MultiObjectTracker` cases with:
+
+```bash
+ctest --test-dir build -L tracker --output-on-failure
+```
+
+`test_multi_object_tracker` links only `tracking_core`. Five cases run separately
+for Greedy and Hungarian, with one additional constructor-configuration case.
+Failures report the case through CTest and the failed assertion on stderr.
+
 ## Coverage
 
+- Direct tracker lifecycle: birth, match, consecutive-miss reset, exact expiry
+  boundary, completed histories, and cumulative prediction/miss metrics.
+- Empty tracker frames, moving-track extrapolation through repeated empty frames,
+  deletion, and later births without adding predictions to observation histories.
+- Stable IDs after vector compaction, reordered detection indices, monotonically
+  allocated IDs, completed/active snapshot order, and independent snapshot copies.
+- Reset before and after processing, cleared IDs/histories/filters/metrics/frame
+  order, retained copied configuration, and independence between instances.
+- Invalid frame order and nonfinite coordinates rejected without changing visible
+  state or subsequent filter evolution, including a valid prefix before an invalid
+  detection; maximum frame-number handling; invalid constructor configuration and
+  valid zero limits. These cases exercise validation errors, not injected processing
+  or allocation failures.
 - Hungarian cardinality, bounds, uniqueness, and cost: deterministic cases and
   588 seeded matrices/geometric cases checked against exhaustive optima, including
   empty sides, rectangular inputs, and ties.

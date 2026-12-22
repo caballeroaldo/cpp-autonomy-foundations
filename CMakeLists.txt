@@ -161,6 +161,21 @@ set_target_properties(test_identity_evaluator PROPERTIES
 # Test Registration and Fixtures
 # ------------------------------------
 
+add_executable(test_multi_object_tracker tests/test_multi_object_tracker.cpp)
+target_link_libraries(test_multi_object_tracker PRIVATE tracking_core)
+set_target_properties(test_multi_object_tracker PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+foreach(method IN ITEMS greedy hungarian)
+    foreach(tracker_case IN ITEMS lifecycle empty_frames stable_ids reset input_validation)
+        add_test(NAME tracker_${tracker_case}_${method}
+            COMMAND $<TARGET_FILE:test_multi_object_tracker> ${tracker_case} ${method})
+        set_tests_properties(tracker_${tracker_case}_${method} PROPERTIES
+            LABELS "regression;tracker" TIMEOUT 30)
+    endforeach()
+endforeach()
+add_test(NAME tracker_configuration COMMAND $<TARGET_FILE:test_multi_object_tracker> configuration)
+set_tests_properties(tracker_configuration PROPERTIES LABELS "regression;tracker" TIMEOUT 30)
 
 foreach(test_target IN ITEMS
         test_hungarian test_cost_matrix test_csv_aggregator
