@@ -6,6 +6,7 @@ struct TrackerMetrics {
     int tracksCreated = 0;
     int tracksDeleted = 0;
     int successfulAssociations = 0;
+    // Existing track/frame pairs without a detection match, including empty frames.
     int missedAssociations = 0;
 
     // Prediction

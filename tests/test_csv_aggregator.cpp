@@ -1,5 +1,6 @@
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <set>
 
 #include "../tracking/csv_aggregator.hpp"
@@ -21,11 +22,13 @@ int main(int argc, char** argv) {
         const std::string header = "Dataset,Method,IdentitySwitches";
         const std::set<std::string> expected{
             "clean,Greedy,0", "clean,Hungarian,1"};
+        std::vector<std::filesystem::path> manifest;
         int index = 0;
         for (const auto& row : expected) {
             auto folder = output / std::to_string(index++);
             std::filesystem::create_directories(folder);
-            std::ofstream report(folder / "benchmark_report.csv");
+            manifest.push_back(folder / "benchmark_report.csv");
+            std::ofstream report(manifest.back());
             require(static_cast<bool>(report), "Unable to create test report");
             report << header << '\n' << row << '\n';
         }
@@ -43,6 +46,30 @@ int main(int argc, char** argv) {
                 ++count;
             }
             require(count == 2 && rows == expected, "Aggregate must contain exactly the two fixture rows");
+        }
+        const auto extra = output / "unregistered";
+        std::filesystem::create_directory(extra);
+        std::ofstream(extra / "benchmark_report.csv") << header << "\nstale,Greedy,99\n";
+        aggregateBenchmarkReports(output.string(), manifest);
+        auto readAggregate = [&]() {
+            std::ifstream input(output / "benchmark_results.csv");
+            return std::string(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
+        };
+        const auto complete = readAggregate();
+        require(complete.find("stale") == std::string::npos, "Explicit manifest must exclude unregistered reports");
+        const auto bad = temporary.path() / "invalid.csv";
+        auto invalidManifest = manifest;
+        invalidManifest.push_back(bad);
+        for (const auto& content : std::vector<std::string>{
+                std::string(), header + "\n", "Dataset,Method,Other\nnew,Greedy,0\n",
+                header + "\nclean,Greedy,9\n", header + "\nnew,Greedy,0\nextra,Greedy,1\n",
+                header + "\nnew,Greedy,\n"}) {
+            std::ofstream(bad) << content;
+            bool rejected = false;
+            try { aggregateBenchmarkReports(output.string(), invalidManifest); }
+            catch (const std::runtime_error&) { rejected = true; }
+            require(rejected, "Malformed, inconsistent, or duplicate reports must fail aggregation");
+            require(readAggregate() == complete, "Invalid input must not overwrite the previous complete aggregate");
         }
         std::cout << "CSV aggregation checks passed.\n";
         return 0;

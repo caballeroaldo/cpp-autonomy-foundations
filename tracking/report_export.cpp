@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include "artifact_io.hpp"
 #include <stdexcept>
 
 namespace fs = std::filesystem;
@@ -12,124 +13,120 @@ void exportEvaluationReport(
 {
     fs::create_directories(outputDirectory);
 
-    std::ofstream outputFile(outputDirectory + "/metrics.md");
+    artifact_io::writeFile(outputDirectory + "/metrics.md", [&](std::ostream& outputFile) {
+        outputFile << "# Tracking Evaluation\n\n";
 
-    if (!outputFile) {
-        throw std::runtime_error("Unable to create metrics report.");
-    }
+        outputFile
+            << "## Dataset\n\n"
+            << report.datasetName
+            << " \n\n";
 
-    outputFile << "# Tracking Evaluation\n\n";
+        outputFile << "## Association Method\n\n";
 
-    outputFile
-        << "## Dataset\n\n"
-        << report.datasetName
-        << " \n\n";
+        switch(report.associationMethod) {
+            case AssociationMethod::Greedy:
+                outputFile << "Greedy\n\n";
+                break;
+            case AssociationMethod::Hungarian:
+                outputFile << "Hungarian\n\n";
+                break;
+        }
 
-    outputFile << "## Association Method\n\n";
+        // Tracking Metrics
 
-    switch(report.associationMethod) {
-        case AssociationMethod::Greedy:
-            outputFile << "Greedy\n\n";
-            break;
-        case AssociationMethod::Hungarian:
-            outputFile << "Hungarian\n\n";
-            break;
-    }
+        outputFile
+            << "## Tracking Metrics\n\n";
 
-    // Tracking Metrics 
+        outputFile
+            << "| Metric | Value |\n";
 
-    outputFile
-        << "## Tracking Metrics\n\n";
+        outputFile
+            << "|--------|------:|\n";
 
-    outputFile
-        << "| Metric | Value |\n";
+        outputFile
+            << "| Identity Switches | "
+            << report.evaluation.identitySwitches
+            << " |\n";
 
-    outputFile
-        << "|--------|------:|\n";
+        outputFile
+            << "| Fragmentations | "
+            << report.evaluation.fragmentations
+            << " |\n";
 
-    outputFile
-        << "| Identity Switches | "
-        << report.evaluation.identitySwitches
-        << " |\n";
+        outputFile
+            << "| Average Track Continuity | "
+            << report.evaluation.averageTrackContinuity
+            << " |\n";
 
-    outputFile
-        << "| Fragmentations | "
-        << report.evaluation.fragmentations
-        << " |\n";
+        outputFile
+            << "| Identity Preservation Rate | "
+            << report.evaluation.identityPreservationRate * 100.0
+            << "% |\n\n";
 
-    outputFile
-        << "| Average Track Continuity | "
-        << report.evaluation.averageTrackContinuity
-        << " |\n";
+        // Tracker Metrics
 
-    outputFile
-        << "| Identity Preservation Rate | "
-        << report.evaluation.identityPreservationRate * 100.0
-        << "% |\n\n";
+        outputFile
+            << "## Tracker Metrics\n\n";
 
-    // Tracker Metrics
+        outputFile
+            << "| Metric | Value |\n";
 
-    outputFile
-        << "## Tracker Metrics\n\n";
+        outputFile
+            << "|--------|------:|\n";
 
-    outputFile
-        << "| Metric | Value |\n";
+        outputFile
+            << "| Tracks Created | "
+            << report.trackerMetrics.tracksCreated
+            << " |\n";
 
-    outputFile
-        << "|--------|------:|\n";
+        outputFile
+            << "| Tracks Deleted | "
+            << report.trackerMetrics.tracksDeleted
+            << " |\n";
 
-    outputFile
-        << "| Tracks Created | "
-        << report.trackerMetrics.tracksCreated
-        << " |\n";
+        outputFile
+            << "| Successful Associations | "
+            << report.trackerMetrics.successfulAssociations
+            << " |\n";
 
-    outputFile
-        << "| Tracks Deleted | "
-        << report.trackerMetrics.tracksDeleted
-        << " |\n";
+        outputFile
+            << "| Missed Associations | "
+            << report.trackerMetrics.missedAssociations
+            << " |\n";
 
-    outputFile
-        << "| Successful Associations | "
-        << report.trackerMetrics.successfulAssociations
-        << " |\n";
+        outputFile
+            << "| Average Prediction Error | "
+            << report.trackerMetrics.averagePredictionError()
+            << " |\n";
 
-    outputFile
-        << "| Missed Associations | "
-        << report.trackerMetrics.missedAssociations
-        << " |\n";
+        outputFile
+            << "| Maximum Prediction Error | "
+            << report.trackerMetrics.maxPredictionError
+            << " |\n\n";
 
-    outputFile
-        << "| Average Prediction Error | "
-        << report.trackerMetrics.averagePredictionError()
-        << " |\n";
+        // Association Metrics
 
-    outputFile
-        << "| Maximum Prediction Error | "
-        << report.trackerMetrics.maxPredictionError
-        << " |\n\n";
+        outputFile
+            << "## Association Metrics\n\n";
 
-    // Association Metrics
+        outputFile
+            << "| Metric | Value |\n";
 
-    outputFile
-        << "## Association Metrics\n\n";
+        outputFile
+            << "|--------|------:|\n";
 
-    outputFile
-        << "| Metric | Value |\n";
+        outputFile
+            << "| Total Association Runtime (ms) | "
+            << report.totalAssociationRuntimeMs
+            << " |\n";
 
-    outputFile
-        << "|--------|------:|\n";
+        outputFile
+            << "| Average Association Runtime (ms) | "
+            << (report.processedAssociationFrames > 0
+                    ? report.totalAssociationRuntimeMs /
+                        static_cast<double>(report.processedAssociationFrames)
+                    : 0.0)
+            << " |\n\n";
 
-    outputFile
-        << "| Total Association Runtime (ms) | "
-        << report.totalAssociationRuntimeMs
-        << " |\n";
-
-    outputFile
-        << "| Average Association Runtime (ms) | "
-        << (report.processedAssociationFrames > 0
-                ? report.totalAssociationRuntimeMs /
-                    static_cast<double>(report.processedAssociationFrames)
-                : 0.0)
-        << " |\n\n";
-
+    });
 }

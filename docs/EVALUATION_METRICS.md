@@ -93,7 +93,8 @@ Evaluation gating is separate from tracker association gating. This change does
 not alter tracker association, Kalman state estimates, lifecycle handling, or the
 tracker's prediction-error and missed-association counters. Prediction error is
 computed by the tracker against detections; it is not ground-truth localization
-error. Existing defects in tracker counters remain outside audit step 3.
+error. The missed-association counter is defined by the
+[frame-processing contract](PIPELINE_WORKFLOW.md).
 
 The four report field names and CSV layout are retained. Their definitions now
 follow this contract. Earlier reports used independent nearest-track matching,

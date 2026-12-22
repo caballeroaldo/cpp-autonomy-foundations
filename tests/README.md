@@ -22,7 +22,7 @@ ctest --test-dir build -L regression --output-on-failure
 
 Python workflow tests require only a Python 3 interpreter and its standard library.
 CMake prints a warning if Python is unavailable; those workflow tests will then
-be absent. The complete suite contains 24 CTest entries when Python is available.
+be absent. The complete suite contains 32 CTest entries when Python is available.
 No plotting packages are needed.
 
 The ground-truth, identity, and evaluation tests use the committed
@@ -40,13 +40,15 @@ The Hungarian test checks assignment cardinality, index bounds, uniqueness, and
 optimal cost using exhaustive enumeration of the small fixture matrices. It does
 not require assignment results to be returned in a particular order.
 
-## Audit repair status through step 3
+## Audit repair status through step 4
 
 Step 1 repaired the test infrastructure and recorded existing production failures.
 Step 2 fixed Hungarian state handling and empty inputs. Step 3 corrected evaluation
-matching and metric semantics. The full suite currently returns failure: six
-baseline tests and seven regression checks pass, while eleven defect regressions
-fail. No tests are disabled or marked as expected failures.
+matching and metric semantics. Step 4 corrected empty-frame processing, artifact
+freshness, and benchmark failure handling. The full suite currently returns failure:
+six baseline tests and twenty-five regression checks pass. Only the Python
+generator's short-sequence annotation regression remains failing; its repair is
+deferred to step 5. No tests are disabled or marked as expected failures.
 A green baseline alone is not release validation.
 
 Hungarian coverage now includes both empty sides, tracks without detections,
@@ -61,15 +63,15 @@ or runtime bound. The existing iteration limit remains unchanged.
 | --- | --- |
 | Hungarian geometric assignment and empty inputs | Pass |
 | One-to-one identity matching and preservation scoring | Pass |
-| CSV aggregation with an absent output directory | Fail |
-| Prediction and track expiration across empty frames | Fail |
-| Missed-association counter | Fail |
-| Initial and newly created tracks in frame export | Fail |
-| Removal of obsolete trajectory files on rerun | Fail |
-| Rejection of malformed frame data | Fail |
-| Numeric frame ordering across frame 100 | Fail |
+| CSV aggregation with an absent output directory | Pass |
+| Prediction and track expiration across empty frames | Pass |
+| Missed-association counter | Pass |
+| Initial and newly created tracks in frame export | Pass |
+| Removal of obsolete trajectory files on rerun | Pass |
+| Rejection of malformed frame data | Pass |
+| Numeric frame ordering across frame 100 | Pass |
 | Ground-truth bounds for a three-frame generated sequence | Fail |
-| Benchmark failure exit status and stale-report exclusion | Fail |
+| Benchmark failure exit status and stale-report exclusion | Pass |
 | Detection/ground-truth consistency for a twelve-frame sequence | Pass |
 | Missing-fixture failure reporting in all three component tests | Pass |
 
@@ -93,3 +95,11 @@ run without the pipeline executable in their temporary working directory.
 The existing CMake output policy still writes build products under the source
 `bin/` directory. Audit validation used scratch source copies to preserve tracked
 executables and benchmark artifacts. Changing that output policy remains deferred.
+
+Step 4 adds [frame and artifact completion checks](../docs/PIPELINE_WORKFLOW.md):
+empty-sequence boundaries under both association methods, missing/duplicate frame
+numbers, malformed inputs, export failure and retry, stale-report invalidation,
+partial benchmark manifests, exit-zero children without fresh reports, and failed
+summary publication. `test_pipeline_io` verifies input errors and individual-file
+publication/cleanup. The CSV aggregator test checks explicit manifests and rejects
+malformed, inconsistent, and duplicate reports without replacing a complete output.

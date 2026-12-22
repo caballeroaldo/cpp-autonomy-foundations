@@ -175,6 +175,16 @@ set_target_properties(test_evaluation_semantics PROPERTIES
 add_test(NAME test_evaluation_semantics COMMAND $<TARGET_FILE:test_evaluation_semantics>)
 set_tests_properties(test_evaluation_semantics PROPERTIES LABELS "regression" TIMEOUT 30)
 
+add_executable(test_pipeline_io
+    tests/test_pipeline_io.cpp
+    perception_pipeline/frame_loader.cpp
+)
+set_target_properties(test_pipeline_io PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+add_test(NAME test_pipeline_io COMMAND $<TARGET_FILE:test_pipeline_io>)
+set_tests_properties(test_pipeline_io PROPERTIES LABELS "regression" TIMEOUT 30)
+
 # Separate processes ensure a crash in one regression cannot hide other results.
 foreach(regression IN ITEMS
         hungarian_geometry hungarian_empty identity_uniqueness evaluation_uniqueness)
@@ -192,7 +202,10 @@ if(Python3_Interpreter_FOUND)
             empty_frame_lifecycle empty_frame_prediction missed_associations
             frame_export_births stale_trajectories malformed_frame numeric_frame_order
             generator_short_sequence generator_long_sequence
-            benchmark_failure_exit benchmark_stale_reports fixture_failure_reporting)
+            benchmark_failure_exit benchmark_stale_reports fixture_failure_reporting
+            empty_frame_boundaries numbered_frame_errors pipeline_export_failure
+            pipeline_invalid_input_marker benchmark_manifest benchmark_missing_report
+            benchmark_publication_failure)
         add_test(NAME regression_${regression}
             COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_workflow_regressions.py" ${regression}

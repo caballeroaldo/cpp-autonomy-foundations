@@ -1,47 +1,43 @@
 #include "frame_export.hpp"
 
 #include <fstream>
+#include "../tracking/artifact_io.hpp"
 #include <iostream>
 
 void exportFrameData(
     const std::vector<FrameRecord>& frameRecords,
     const std::string& filename)
 {
-    std::ofstream out(filename);
+    artifact_io::writeFile(filename, [&](std::ostream& out) {
+        out << "frame,"
+            << "track_id,"
+            << "pred_x,pred_y,"
+            << "x,y,"
+            << "vel_x,vel_y,"
+            << "prediction_error,state\n";
 
-    if (!out.is_open())
-    {
-        std::cerr << "Error: Could not write to "
-                  << filename << "\n";
-        return;
-    }
+        for (const FrameRecord& record : frameRecords)
+        {
+            out
+                << record.frameNumber << ","
+                << record.trackId << ","
 
-    out << "frame,"
-        << "track_id,"
-        << "pred_x,pred_y,"
-        << "x,y,"
-        << "vel_x,vel_y,"
-        << "prediction_error\n";
+                << record.predictedPosition.x << ","
+                << record.predictedPosition.y << ","
 
-    for (const FrameRecord& record : frameRecords)
-    {
-        out
-            << record.frameNumber << ","
-            << record.trackId << ","
+                << record.position.x << ","
+                << record.position.y << ","
 
-            << record.predictedPosition.x << ","
-            << record.predictedPosition.y << ","
+                << record.velocity.x << ","
+                << record.velocity.y << ","
 
-            << record.position.x << ","
-            << record.position.y << ","
+                << record.predictionError << ","
+                << (record.state == FrameState::Created ? "created" :
+                    record.state == FrameState::Matched ? "matched" : "predicted")
+                << "\n";
+        }
 
-            << record.velocity.x << ","
-            << record.velocity.y << ","
-
-            << record.predictionError
-            << "\n";
-    }
-
+    });
     std::cout << "Exported "
               << filename
               << "\n";

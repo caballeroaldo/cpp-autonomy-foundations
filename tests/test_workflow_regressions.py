@@ -45,9 +45,9 @@ def dataset(root, frames, name="frames"):
     return folder
 
 
-def pipeline(args, root, folder, output=None):
+def pipeline(args, root, folder, output=None, method="greedy"):
     output = output or root / "results"
-    successful([args.pipeline, folder, "greedy", output], root)
+    successful([args.pipeline, folder, method, output], root)
     return output
 
 
@@ -90,7 +90,19 @@ def stale_trajectories(args, root):
     second = dataset(root, ["0 0\n"], "one_track")
     output = pipeline(args, root, first)
     require(len(list(output.glob("track_*.csv"))) == 2, "Setup must export two tracks")
+    (output / "tracker_frame_02.png").write_bytes(b"old plot")
+    (output / "trajectory_plot.png").write_bytes(b"old plot")
+    (output / "notes.md").write_text("keep custom notes")
+    (output / "unrelated.png").write_bytes(b"keep custom image")
+    nested = output / "nested"
+    nested.mkdir()
+    (nested / "track_99.csv").write_text("keep separate output")
     pipeline(args, root, second, output)
+    require(not (output / "tracker_frame_02.png").exists() and not (output / "trajectory_plot.png").exists(),
+            "Successful reruns must invalidate generated plots")
+    require((output / "notes.md").read_text() == "keep custom notes" and
+            (output / "unrelated.png").exists() and (nested / "track_99.csv").exists(),
+            "Reruns must preserve unrelated files and subdirectories")
     names = {path.name for path in output.glob("track_*.csv")}
     require(names == {"track_0.csv"}, f"Rerun retained obsolete trajectories: {names}")
 
@@ -140,7 +152,12 @@ def benchmark_failure(args, root, stale):
         old = output / "old_experiment"
         old.mkdir()
         (old / "benchmark_report.csv").write_text("Dataset,Method\nstale_sentinel,Greedy\n")
+    (output / "benchmark_results.csv").write_text("stale summary")
+    (root / "docs").mkdir()
+    (root / "docs/BENCHMARK_RESULTS.md").write_text("stale summary")
     result = run([args.runner], root)
+    require(not (output / "benchmark_results.csv").exists() and
+            not (root / "docs/BENCHMARK_RESULTS.md").exists(), "All-failed run must invalidate old summaries")
     require("Failed Experiments: 14" in result.stdout,
             f"Setup must exercise all failed experiments:\n{result.stdout}{result.stderr}")
     if not stale:
@@ -149,6 +166,152 @@ def benchmark_failure(args, root, stale):
         for path in [output / "benchmark_results.csv", root / "docs/BENCHMARK_RESULTS.md"]:
             require(not path.exists() or "stale_sentinel" not in path.read_text(),
                     f"Failed run republished stale report in {path.name}")
+
+
+def empty_frame_boundaries(args, root):
+    cases = [
+        (['', '', '0 0\n'], 1, 0, 0),
+        (['', '  \n\t\n'], 0, 0, 0),
+        (['0 0\n', '', ''], 1, 0, 2),
+        (['0 0\n', '', '', '', '0 0\n'], 1, 0, 3),
+    ]
+    for method in ('greedy', 'hungarian'):
+        for index, (frames, created, deleted, missed) in enumerate(cases):
+            case = root / f'{method}-{index}'
+            case.mkdir()
+            folder = dataset(case, frames)
+            output = pipeline(args, case, folder, method=method)
+            report = rows(output / 'benchmark_report.csv')[0]
+            require([int(report[key]) for key in ('TracksCreated', 'TracksDeleted', 'MissedAssociations')]
+                    == [created, deleted, missed], f'Incorrect lifecycle counts for {method}, boundary case {index}')
+            records = rows(output / 'frame_data.csv')
+            require(all(row['state'] in ('created', 'matched', 'predicted') for row in records),
+                    'Frame states must distinguish measurements from predictions')
+            predicted = [row for row in records if row['state'] == 'predicted']
+            require(len(predicted) == missed, 'Every unmatched track/frame must export exactly one predicted state')
+            histories = [row for path in output.glob('track_*.csv') for row in rows(path)]
+            require(len(histories) == sum(bool(frame.strip()) for frame in frames),
+                    'Prediction-only frames must not enter measurement histories')
+
+
+def numbered_frame_errors(args, root):
+    for name in ('gap', 'duplicate'):
+        case = root / name
+        case.mkdir()
+        folder = dataset(case, ['0 0\n', '0 0\n', '0 0\n'])
+        if name == 'gap':
+            (folder / 'frame_02.txt').unlink()
+        else:
+            (folder / 'frame_1.txt').write_text('0 0\n')
+        result = run([args.pipeline, folder, 'greedy', case / 'results'], case)
+        require(result.returncode != 0 and 'Duplicate or missing numbered frame' in result.stderr,
+                'Missing or duplicate frame numbers must be explicit errors')
+        require(not (case / 'results/benchmark_report.csv').exists(), 'Invalid sequence must not publish a report')
+
+
+def pipeline_export_failure(args, root):
+    folder = dataset(root, ['0 0\n', '0 0\n'])
+    output = root / 'results'
+    output.mkdir()
+    (output / 'benchmark_report.csv').write_text('old report')
+    blocker = output / 'frame_data.csv'
+    blocker.mkdir()
+    (blocker / 'keep.txt').write_text('not an artifact file')
+    result = run([args.pipeline, folder, 'greedy', output], root)
+    require(result.returncode != 0 and 'Pipeline failed:' in result.stderr,
+            'Export errors must fail the pipeline with a diagnostic')
+    require(not (output / 'benchmark_report.csv').exists(), 'Failed export must invalidate old completion report')
+    require((blocker / 'keep.txt').read_text() == 'not an artifact file', 'Do not delete blocking directories')
+    require(not list(output.rglob('.artifact-*')), 'Failed writer must clean up its staging directories')
+    (blocker / 'keep.txt').unlink()
+    blocker.rmdir()
+    pipeline(args, root, folder, output)
+    require(len(rows(output / 'frame_data.csv')) == 2, 'A corrected output directory must support a clean retry')
+
+
+def pipeline_invalid_input_marker(args, root):
+    folder = dataset(root, ['0 0\n', '0 0\n'])
+    output = pipeline(args, root, folder)
+    require((output / 'benchmark_report.csv').exists(), 'Setup must complete a valid run')
+    (folder / 'frame_02.txt').write_text('invalid detection\n')
+    result = run([args.pipeline, folder, 'greedy', output], root)
+    require(result.returncode != 0, 'Malformed rerun must fail')
+    require(not (output / 'benchmark_report.csv').exists(), 'Malformed rerun must not retain a successful report')
+
+
+def fake_pipeline(root, mode):
+    executable = root / 'bin/perception_pipeline'
+    executable.parent.mkdir()
+    # This fake child controls process/report failures; it never changes project sources.
+    executable.write_text('#!' + sys.executable + '\n' + f'MODE = {mode!r}\n' + r'''
+from pathlib import Path
+import sys
+folder, method, destination = sys.argv[1:]
+dataset_name = Path(folder).name
+output = Path(destination)
+output.mkdir(parents=True, exist_ok=True)
+if MODE == 'missing':
+    raise SystemExit(0)
+(output / 'benchmark_report.csv').write_text('Dataset,Method\n' + dataset_name + ',' + method.capitalize() + '\n')
+if MODE == 'partial' and dataset_name == 'prediction_demo_clean' and method == 'greedy':
+    raise SystemExit(1)
+if MODE == 'malformed':
+    with (output / 'benchmark_report.csv').open('a') as stream:
+        stream.write('unexpected,extra\n')
+if MODE == 'publication' and not Path('docs').exists():
+    Path('docs').write_text('block Markdown publication after experiments start')
+''')
+    executable.chmod(0o755)
+
+
+def benchmark_manifest(args, root):
+    fake_pipeline(root, 'partial')
+    output = root / 'output'
+    extra = output / 'unregistered'
+    extra.mkdir(parents=True)
+    (extra / 'benchmark_report.csv').write_text('Dataset,Method\nstale_sentinel,Greedy\n')
+    (output / 'benchmark_results.csv').write_text('stale summary')
+    (root / 'docs').mkdir()
+    (root / 'docs/BENCHMARK_RESULTS.md').write_text('stale summary')
+    result = run([args.runner], root)
+    require(result.returncode != 0 and 'Successful Experiments: 13' in result.stdout and
+            'Failed Experiments: 1' in result.stdout, 'A partial run must fail overall and identify its failure')
+    aggregate = rows(output / 'benchmark_results.csv')
+    require(len(aggregate) == 13 and not any(row['Dataset'] == 'stale_sentinel' for row in aggregate),
+            'Partial summary must include only this invocation\'s successful report manifest')
+    require(not (output / 'prediction_demo_clean/greedy/benchmark_report.csv').exists(),
+            'A failed child that writes a report must not leave a completion marker')
+    markdown = (root / 'docs/BENCHMARK_RESULTS.md').read_text()
+    require('stale' not in markdown and 'Partial run: 1' in markdown,
+            'Markdown summary must be fresh and explicitly identify a partial run')
+    require((extra / 'benchmark_report.csv').exists(), 'Unregistered experiment files must not be deleted')
+
+
+def benchmark_missing_report(args, root):
+    fake_pipeline(root, 'missing')
+    stale = root / 'output/prediction_demo_clean/greedy'
+    stale.mkdir(parents=True)
+    (stale / 'benchmark_report.csv').write_text('Dataset,Method\nprediction_demo_clean,Greedy\n')
+    result = run([args.runner], root)
+    require(result.returncode != 0 and 'Failed Experiments: 14' in result.stdout,
+            'Exit-zero children without new reports must fail')
+    require(not (stale / 'benchmark_report.csv').exists(), 'Old report cannot satisfy a fresh-report requirement')
+    require(not (root / 'output/benchmark_results.csv').exists() and
+            not (root / 'docs/BENCHMARK_RESULTS.md').exists(), 'All-failed runs must publish no summaries')
+
+
+def benchmark_publication_failure(args, root):
+    for mode in ('malformed', 'publication'):
+        case = root / mode
+        case.mkdir()
+        fake_pipeline(case, mode)
+        result = run([args.runner], case)
+        require(result.returncode != 0 and 'Benchmark run failed:' in result.stderr,
+                f'{mode} must produce a nonzero publication failure')
+        require(not (case / 'output/benchmark_results.csv').exists() and
+                not (case / 'docs/BENCHMARK_RESULTS.md').exists(),
+                'Validation or Markdown publication failure must invalidate both summaries')
+        require(not list(case.rglob('.artifact-*')), 'Publication errors must not leak staging directories')
 
 
 def fixture_failure_reporting(args, root):
@@ -177,6 +340,13 @@ def main():
         "generator_long_sequence": lambda a, p: generator_length(a, p, 12),
         "benchmark_failure_exit": lambda a, p: benchmark_failure(a, p, False),
         "benchmark_stale_reports": lambda a, p: benchmark_failure(a, p, True),
+        "empty_frame_boundaries": empty_frame_boundaries,
+        "numbered_frame_errors": numbered_frame_errors,
+        "pipeline_export_failure": pipeline_export_failure,
+        "pipeline_invalid_input_marker": pipeline_invalid_input_marker,
+        "benchmark_manifest": benchmark_manifest,
+        "benchmark_missing_report": benchmark_missing_report,
+        "benchmark_publication_failure": benchmark_publication_failure,
         "fixture_failure_reporting": fixture_failure_reporting,
     }
     require(args.case in cases, f"Unknown regression: {args.case}")

@@ -94,6 +94,10 @@ This allows different tracking strategies to be evaluated without recompiling th
 
 ---
 
+The [Frame Processing and Artifact Completion](../docs/PIPELINE_WORKFLOW.md)
+contract defines empty frames, numeric frame ordering, state exports, output
+freshness, and failure handling.
+
 # Generated Artifacts
 
 Each pipeline execution exports structured artifacts for analysis and visualization.

@@ -109,6 +109,11 @@ Generated outputs include:
 
 ---
 
+Benchmark failures return a nonzero exit status. Partial summaries contain only
+successful experiments from the current invocation and are labeled in Markdown.
+See [Frame Processing and Artifact Completion](PIPELINE_WORKFLOW.md) for the
+completion-marker contract, output ownership, and failure behavior.
+
 # Running Individual Tests
 
 Individual validation programs are available in:

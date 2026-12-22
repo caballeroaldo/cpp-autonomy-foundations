@@ -6,6 +6,8 @@
 
 #include "../tracking/types.hpp"
 
+enum class FrameState { Created, Matched, Predicted };
+
 struct FrameRecord{
     int frameNumber;
 
@@ -15,7 +17,9 @@ struct FrameRecord{
     Point position;
     Point velocity;
 
+    // Zero is a placeholder unless state == Matched.
     double predictionError;
+    FrameState state = FrameState::Matched;
 };
 
 void exportFrameData(
