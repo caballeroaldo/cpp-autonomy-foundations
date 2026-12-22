@@ -1,8 +1,10 @@
 # OpenCV Video Ingestion — Regression Review and Acceptance
 
 Status: implementation and local step 4 validation are complete. Documentation
-and CI configuration review are complete. Hosted Ubuntu/macOS acceptance is
-pending; the milestone remains open. Earlier milestone CI passes do not establish
+and CI configuration review are complete. The user reports passing tests in the
+Ubuntu OFF/ON and macOS OFF configurations. The supplied macOS ON log shows a
+dependency loader failure; its CI correction awaits a new hosted run. The milestone
+remains open. Earlier milestone CI passes do not establish
 acceptance for the new video code or workflow.
 
 ## Fresh local validation
@@ -71,12 +73,12 @@ retain the timestamp, ambiguous decoder-stop, and completion-marker contracts.
 The [workflow](../.github/workflows/ci.yml) previously covered only the default
 video-disabled profile. It now has four combinations:
 
-| Runner | Video option | Expected CTest entries | Hosted status |
+| Runner | Video option | Expected CTest entries | Latest supplied test evidence |
 | --- | --- | ---: | --- |
-| `ubuntu-latest` | OFF | 91 | Pending |
-| `ubuntu-latest` | ON | 117 | Pending |
-| `macos-latest` | OFF | 91 | Pending |
-| `macos-latest` | ON | 117 | Pending |
+| `ubuntu-latest` | OFF | 91 | Passed, user-confirmed |
+| `ubuntu-latest` | ON | 117 | Passed, user-confirmed |
+| `macos-latest` | OFF | 91 | Passed, user-confirmed |
+| `macos-latest` | ON | 117 | Failed loading OpenCV; correction pending hosted rerun |
 
 Each job retains Python 3.12, visualization dependencies, Release build, all tests,
 all 14 benchmarks, a real GIF, and the tracked-file cleanliness check. OFF jobs
@@ -96,11 +98,38 @@ reproduce the saved local baseline comparison above.
 
 ## Complete Ubuntu/macOS acceptance
 
+The macOS ON log references `opencv@4/4.14.0_15` and `ffmpeg/9.1_1` and reports
+`Symbol not found: _av_hwdevice_get_hwframe_constraints`. All 26 video entries
+fail because the loader cannot resolve OpenCV's FFmpeg dependency, before test
+assertions execute; the 91 existing tests pass. This is evidence of an incompatible
+installed runtime pair, not a failed tracking assertion. The exact packaging cause
+and a successful replacement pair have not been reproduced locally.
+
+The macOS ON dependency step now explicitly runs `brew update`, installs and
+upgrades `ffmpeg` and `opencv@4` together, and logs their installed versions.
+Homebrew currently lists OpenCV 4.14.0 revision 16, newer than the supplied runner's
+revision 15; this alone does not prove that revision 16 fixes this symbol failure.
+A post-build smoke check logs videoio dependencies and runs
+`DYLD_BIND_AT_LAUNCH=1 ./build/bin/video_ingestion --help` to resolve symbols before
+the full test suite. No C++ behavior, assertions, or test coverage is changed.
+The [Homebrew command reference](https://docs.brew.sh/Manpage) documents metadata
+refresh and targeted package upgrades. The corrected dependency installation must
+be validated on a fresh hosted runner; the local workspace OpenCV build does not
+use FFmpeg and cannot reproduce this bottle failure.
+
+Local checks after this CI-only correction passed: workflow YAML parsing,
+matrix/step conditions and smoke-check ordering, 24 expanded shell blocks through
+`bash -n`, the eager-binding help command against the compatible local OpenCV
+build, and all 26 video tests. Tracking implementation and test assertions are
+unchanged. The Homebrew install/upgrade commands were not executed on the user's
+machine; successful hosted dependency repair remains unverified.
+
 1. Commit and push the complete video changes, including new source/test/docs
    files and the updated workflow, or open/update a pull request. This validation
    step does not commit, push, or launch remote jobs automatically.
 2. In GitHub Actions, open **Build, test, and benchmark** for that exact revision;
-   a push/PR triggers it, or use **Run workflow** on the updated branch.
+   a push/PR triggers it, or use **Run workflow** on the updated branch. Re-running
+   the old failed revision does not pick up a changed workflow.
 3. Require all four jobs above to pass. Confirm 91 tests for each OFF job and 117
    for each ON job, 14 successful/zero failed benchmark experiments per job,
    successful GIF rendering, and the final cleanliness check.

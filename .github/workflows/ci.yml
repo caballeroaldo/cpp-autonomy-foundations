@@ -30,7 +30,12 @@ jobs:
         run: sudo apt-get install -y libopencv-dev
       - name: Install macOS OpenCV 4 development package
         if: runner.os == 'macOS' && matrix.video == 'ON'
-        run: brew install opencv@4
+        run: |
+          # Refresh runner-image packages together before linking videoio.
+          brew update
+          brew install ffmpeg opencv@4
+          brew upgrade ffmpeg opencv@4
+          brew list --versions ffmpeg opencv@4
       - name: Install Python tools
         run: python -m pip install -r requirements.txt
       - name: Configure Release build
@@ -49,6 +54,11 @@ jobs:
             "${video_args[@]}"
       - name: Build
         run: cmake --build build --parallel 2
+      - name: Check macOS video runtime linkage
+        if: runner.os == 'macOS' && matrix.video == 'ON'
+        run: |
+          otool -L "$(brew --prefix opencv@4)/lib/libopencv_videoio.dylib"
+          DYLD_BIND_AT_LAUNCH=1 ./build/bin/video_ingestion --help
       - name: Test
         run: ctest --test-dir build --output-on-failure --parallel 2
       - name: Run all benchmarks
