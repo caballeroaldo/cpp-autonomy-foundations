@@ -76,7 +76,7 @@ void recordFrame(std::vector<FrameRecord>& records, const Track& track,
 void removeStaleRunArtifacts(const fs::path& directory) {
     // These names belong to the pipeline and its visualization tool. Keep other
     // files and subdirectories, including outputs from different experiments.
-    const std::regex generated("(track_[0-9]+\\.csv|tracker_frame_[0-9]+\\.png|trajectory_plot\\.png)");
+    const std::regex generated("(track_[0-9]+\\.csv|tracker_frame_[0-9]+\\.png|trajectory_plot\\.png|tracking_demo\\.gif)");
     for (const auto& entry : fs::directory_iterator(directory)) {
         if ((entry.is_regular_file() || entry.is_symlink()) &&
             std::regex_match(entry.path().filename().string(), generated)) {

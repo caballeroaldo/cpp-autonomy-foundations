@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -26,6 +27,12 @@ def successful(command, cwd):
     require(result.returncode == 0,
             f"Command failed ({result.returncode}): {command}\n{result.stdout}{result.stderr}")
     return result
+
+
+def runner_command(args, root):
+    return [args.runner, "--pipeline", root / "bin/perception_pipeline",
+            "--frames-root", root / "perception_pipeline/frames", "--output", root / "output",
+            "--summary", root / "docs/BENCHMARK_RESULTS.md"]
 
 
 def rows(path):
@@ -92,13 +99,14 @@ def stale_trajectories(args, root):
     require(len(list(output.glob("track_*.csv"))) == 2, "Setup must export two tracks")
     (output / "tracker_frame_02.png").write_bytes(b"old plot")
     (output / "trajectory_plot.png").write_bytes(b"old plot")
+    (output / "tracking_demo.gif").write_bytes(b"old animation")
     (output / "notes.md").write_text("keep custom notes")
     (output / "unrelated.png").write_bytes(b"keep custom image")
     nested = output / "nested"
     nested.mkdir()
     (nested / "track_99.csv").write_text("keep separate output")
     pipeline(args, root, second, output)
-    require(not (output / "tracker_frame_02.png").exists() and not (output / "trajectory_plot.png").exists(),
+    require(not (output / "tracker_frame_02.png").exists() and not (output / "trajectory_plot.png").exists() and not (output / "tracking_demo.gif").exists(),
             "Successful reruns must invalidate generated plots")
     require((output / "notes.md").read_text() == "keep custom notes" and
             (output / "unrelated.png").exists() and (nested / "track_99.csv").exists(),
@@ -155,7 +163,7 @@ def benchmark_failure(args, root, stale):
     (output / "benchmark_results.csv").write_text("stale summary")
     (root / "docs").mkdir()
     (root / "docs/BENCHMARK_RESULTS.md").write_text("stale summary")
-    result = run([args.runner], root)
+    result = run(runner_command(args, root), root)
     require(not (output / "benchmark_results.csv").exists() and
             not (root / "docs/BENCHMARK_RESULTS.md").exists(), "All-failed run must invalidate old summaries")
     require("Failed Experiments: 14" in result.stdout,
@@ -273,7 +281,7 @@ def benchmark_manifest(args, root):
     (output / 'benchmark_results.csv').write_text('stale summary')
     (root / 'docs').mkdir()
     (root / 'docs/BENCHMARK_RESULTS.md').write_text('stale summary')
-    result = run([args.runner], root)
+    result = run(runner_command(args, root), root)
     require(result.returncode != 0 and 'Successful Experiments: 13' in result.stdout and
             'Failed Experiments: 1' in result.stdout, 'A partial run must fail overall and identify its failure')
     aggregate = rows(output / 'benchmark_results.csv')
@@ -292,7 +300,7 @@ def benchmark_missing_report(args, root):
     stale = root / 'output/prediction_demo_clean/greedy'
     stale.mkdir(parents=True)
     (stale / 'benchmark_report.csv').write_text('Dataset,Method\nprediction_demo_clean,Greedy\n')
-    result = run([args.runner], root)
+    result = run(runner_command(args, root), root)
     require(result.returncode != 0 and 'Failed Experiments: 14' in result.stdout,
             'Exit-zero children without new reports must fail')
     require(not (stale / 'benchmark_report.csv').exists(), 'Old report cannot satisfy a fresh-report requirement')
@@ -305,13 +313,33 @@ def benchmark_publication_failure(args, root):
         case = root / mode
         case.mkdir()
         fake_pipeline(case, mode)
-        result = run([args.runner], case)
+        result = run(runner_command(args, case), case)
         require(result.returncode != 0 and 'Benchmark run failed:' in result.stderr,
                 f'{mode} must produce a nonzero publication failure')
         require(not (case / 'output/benchmark_results.csv').exists() and
                 not (case / 'docs/BENCHMARK_RESULTS.md').exists(),
                 'Validation or Markdown publication failure must invalidate both summaries')
         require(not list(case.rglob('.artifact-*')), 'Publication errors must not leak staging directories')
+
+
+def benchmark_path_spaces(args, root):
+    folder = root / "input frames"
+    source = args.generator.resolve().parents[1] / "perception_pipeline/frames"
+    shutil.copytree(source, folder)
+    executable = root / "binary folder" / "perception pipeline"
+    executable.parent.mkdir()
+    shutil.copy2(args.pipeline, executable)
+    output = root / "output's folder"
+    summary = root / "summary folder" / "results.md"
+    result = successful([args.runner, "--pipeline", executable, "--frames-root", folder,
+                         "--output", output, "--summary", summary], root)
+    require("Successful Experiments: 14" in result.stdout, "Paths with spaces/quotes must execute all experiments")
+    require(len(rows(output / "benchmark_results.csv")) == 14 and summary.exists(),
+            "Portable runner paths must publish complete results")
+    previous = (output / "benchmark_results.csv").read_bytes()
+    invalid = run([args.runner, "--output", output, "--summary", output / "benchmark_results.csv"], root)
+    require(invalid.returncode != 0 and (output / "benchmark_results.csv").read_bytes() == previous,
+            "Aliasing CSV and Markdown outputs must fail before invalidating existing results")
 
 
 def fixture_failure_reporting(args, root):
@@ -348,6 +376,7 @@ def main():
         "benchmark_missing_report": benchmark_missing_report,
         "benchmark_publication_failure": benchmark_publication_failure,
         "fixture_failure_reporting": fixture_failure_reporting,
+        "benchmark_path_spaces": benchmark_path_spaces,
     }
     require(args.case in cases, f"Unknown regression: {args.case}")
     with tempfile.TemporaryDirectory(prefix="cpp-autonomy-regression-") as temporary:

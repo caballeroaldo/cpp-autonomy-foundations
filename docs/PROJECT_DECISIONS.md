@@ -6,17 +6,21 @@ Rather than documenting implementation details, this document explains the reaso
 
 ---
 
-# AD-001 — Reusable Tracking Library
+# AD-001 — Reusable Tracking Components
 
 ## Decision
 
-Implement all tracking algorithms inside a reusable tracking library rather than directly within the perception pipeline.
+Keep reusable association, estimation, evaluation, and reporting functions in `tracking/`.
+
+Status after the audit: source components are reusable, but CMake still compiles
+them into executable targets. `perception_pipeline/main.cpp` owns filter sequencing
+and lifecycle orchestration. Extracting a reusable tracker is a future step.
 
 ## Motivation
 
 The perception pipeline should orchestrate tracking rather than implement tracking algorithms.
 
-Separating tracking into its own library improves modularity, testing, and future reuse.
+Separating reusable components supports testing and future orchestration extraction.
 
 ## Benefits
 
@@ -125,8 +129,8 @@ perception_pipeline/
 tests/
 tools/
 docs/
-bin/
-output/
+build/                  # ignored executables and current results
+output/                 # historical tracked examples
 ```
 
 ## Motivation
@@ -152,6 +156,11 @@ Adopt CMake as the project's build system.
 Manual compilation became increasingly difficult as the project expanded.
 
 CMake centralizes build configuration while supporting incremental compilation.
+
+Audit update: build outputs stay under the selected binary directory; Eigen uses
+its imported CMake target, CTest discovers validation programs, and `BUILD_TESTING`
+controls tests. Python rendering dependencies and full-test setup are documented
+in the [Developer Guide](DEVELOPER_GUIDE.md).
 
 ## Benefits
 

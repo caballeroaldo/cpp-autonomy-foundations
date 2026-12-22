@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import random
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,7 +37,7 @@ def add_measurement_noise(
     Adds deterministic Gaussian measurement noise.
 
     The random generator is seeded using the trajectory name and frame number so that 
-    every experiment is perfectly repeatable
+    experiments are repeatable with the same Python/tool version
     '''
     rng = random.Random(f"{name}:{frame}")
 
@@ -240,14 +241,14 @@ def generate_points_for_frame(frame: int, scenario: Scenario, noise_std: float) 
     return points
 
 
-def write_ground_truth_tracks(scenario: Scenario, outpit_dir: Path, total_frames: int) -> None:
-    output_path = outpit_dir / "ground_truth_tracks.csv"
+def write_ground_truth_tracks(scenario: Scenario, output_dir: Path, total_frames: int) -> None:
+    output_path = output_dir / "ground_truth_tracks.csv"
 
     with output_path.open("w", encoding="utf-8") as f:
         f.write("object_id,frame,x,y\n") 
 
         for trajectory in scenario.trajectories:
-            for frame in range(trajectory.start_frame, trajectory.end_frame + 1):
+            for frame in range(max(1, trajectory.start_frame), min(total_frames, trajectory.end_frame) + 1):
                 local_t = frame - trajectory.start_frame
                 x = trajectory.x_fn(local_t)
                 y = trajectory.y_fn(local_t)
@@ -289,13 +290,22 @@ def main() -> int:
     )
 
     args = parser.parse_args()
+    if args.frames <= 0:
+        parser.error("--frames must be positive")
+    if not math.isfinite(args.noise) or args.noise < 0:
+        parser.error("--noise must be finite and nonnegative")
     scenario = SCENARIOS[args.scenario]()
 
     output_dir = Path(args.output)
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    old_frames = list(output_dir.glob("frame_*.txt"))
+    expected_names = {f"frame_{frame:02d}.txt" for frame in range(1, args.frames + 1)}
+    stale = [path for path in old_frames if path.name not in expected_names]
+    if stale and not args.clear:
+        parser.error("Output contains obsolete frame files; use --clear to replace the sequence")
     if args.clear:
-        for old_file in output_dir.glob("frame_*.txt"):
+        for old_file in old_frames:
             old_file.unlink()
 
     for frame in range(1, args.frames + 1):

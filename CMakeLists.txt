@@ -1,4 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
+    message(FATAL_ERROR "Use an out-of-source build: cmake -S . -B build")
+endif()
+
 project(cpp_autonomy_foundations
     VERSION 1.0
     DESCRIPTION "A modular autonomous perception tracking and benchmarking platform"
@@ -16,8 +20,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Output Directories
 # ------------------------------------
 
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin)
-set(TEST_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin/tests)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+set(TEST_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/tests)
 
 # ------------------------------------
 # Source Lists
@@ -52,9 +56,9 @@ add_executable(perception_pipeline
     ${PERCEPTION_PIPELINE_SOURCES}
 )
 
-target_include_directories(perception_pipeline PRIVATE
-    /opt/homebrew/opt/eigen/include/eigen3    
-)
+find_package(Eigen3 REQUIRED NO_MODULE)
+target_link_libraries(perception_pipeline PRIVATE Eigen3::Eigen)
+
 
 
 add_executable(benchmark_runner
@@ -63,6 +67,18 @@ add_executable(benchmark_runner
     tracking/benchmark_results_export.cpp
 )
 
+# The runner's defaults belong to this configured build, independent of cwd.
+target_compile_definitions(benchmark_runner PRIVATE
+    AUTONOMY_DEFAULT_PIPELINE="$<TARGET_FILE:perception_pipeline>"
+    AUTONOMY_DEFAULT_FRAMES="${CMAKE_CURRENT_SOURCE_DIR}/perception_pipeline/frames"
+    AUTONOMY_DEFAULT_OUTPUT="${CMAKE_CURRENT_BINARY_DIR}/output"
+)
+add_dependencies(benchmark_runner perception_pipeline)
+
+include(CTest)
+option(AUTONOMY_TEST_VISUALIZATION "Run Python plotting/GIF integration tests" OFF)
+
+if(BUILD_TESTING)
 # ------------------------------------
 # Test Executables
 # ------------------------------------
@@ -137,7 +153,6 @@ set_target_properties(test_identity_evaluator PROPERTIES
 # Test Registration and Fixtures
 # ------------------------------------
 
-enable_testing()
 
 foreach(test_target IN ITEMS
         test_hungarian test_cost_matrix test_csv_aggregator
@@ -196,7 +211,7 @@ endforeach()
 add_test(NAME regression_csv_missing_output COMMAND $<TARGET_FILE:test_csv_aggregator> missing_output)
 set_tests_properties(regression_csv_missing_output PROPERTIES LABELS "regression" TIMEOUT 30)
 
-find_package(Python3 QUIET COMPONENTS Interpreter)
+find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
     foreach(regression IN ITEMS
             empty_frame_lifecycle empty_frame_prediction missed_associations
@@ -205,7 +220,7 @@ if(Python3_Interpreter_FOUND)
             benchmark_failure_exit benchmark_stale_reports fixture_failure_reporting
             empty_frame_boundaries numbered_frame_errors pipeline_export_failure
             pipeline_invalid_input_marker benchmark_manifest benchmark_missing_report
-            benchmark_publication_failure)
+            benchmark_publication_failure benchmark_path_spaces)
         add_test(NAME regression_${regression}
             COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_workflow_regressions.py" ${regression}
@@ -217,14 +232,27 @@ if(Python3_Interpreter_FOUND)
                 --identity $<TARGET_FILE:test_identity_evaluator>)
         set_tests_properties(regression_${regression} PROPERTIES LABELS "regression" TIMEOUT 30)
     endforeach()
+    add_test(NAME test_python_tools
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_python_tools.py")
+    set_tests_properties(test_python_tools PROPERTIES LABELS "python" TIMEOUT 30)
+    if(AUTONOMY_TEST_VISUALIZATION)
+        execute_process(COMMAND "${Python3_EXECUTABLE}" -c
+            "import importlib.util,sys; sys.exit(not all(importlib.util.find_spec(m) for m in ('matplotlib','imageio','PIL')))"
+            RESULT_VARIABLE visualization_dependencies_missing)
+        if(visualization_dependencies_missing)
+            message(FATAL_ERROR "Visualization tests require: python -m pip install -r requirements.txt")
+        endif()
+        add_test(NAME test_visualization
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_visualization.py"
+                --pipeline $<TARGET_FILE:perception_pipeline>)
+        set_tests_properties(test_visualization PROPERTIES LABELS "python;visualization" TIMEOUT 60
+            ENVIRONMENT "MPLCONFIGDIR=${CMAKE_CURRENT_BINARY_DIR}/python-cache/matplotlib;PYTHONDONTWRITEBYTECODE=1")
+    endif()
 else()
-    message(WARNING "Python 3 interpreter not found: workflow regression tests are unavailable")
+    if(AUTONOMY_TEST_VISUALIZATION)
+        message(FATAL_ERROR "Visualization tests require Python 3.10 or newer")
+    endif()
+    message(WARNING "Python 3.10+ not found: workflow and Python tests are unavailable")
 endif()
 
-# --------------------------------------------------
-# Future Targets
-# --------------------------------------------------
-
-# Libraries
-# Documentation
-# Packaging
+endif() # BUILD_TESTING

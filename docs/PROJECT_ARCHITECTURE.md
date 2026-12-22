@@ -1,351 +1,66 @@
 # Project Architecture
 
-## Overview
+## Current boundaries
 
-The C++ Autonomy Foundations repository is organized as a modular, production-inspired autonomous perception tracking platform. The project was developed incrementally, beginning with modern C++ fundamentals and progressing toward a complete perception, evaluation, and benchmarking workflow.
+| Component | Responsibilities |
+| --- | --- |
+| `tracking/kdtree.*` | Spatial indexing and nearest unused-track search |
+| `tracking/association.*`, `hungarian.*` | Greedy association and minimum-cost assignment |
+| `tracking/kalman_filter.*` | Eigen-based constant-velocity prediction/correction |
+| `tracking/tracker.*`, `types.hpp`, `config.hpp` | Track data, observation helpers, and configuration |
+| `tracking/identity_evaluator.*`, `evaluation.*` | Gated one-to-one evaluation and identity metrics |
+| `tracking/*export*`, `csv_aggregator.*`, `artifact_io.hpp` | Reports, current-run aggregation, staged file publication |
+| `perception_pipeline/main.cpp` | Frame iteration, filter sequencing, matching, births, aging, deletion, and experiment execution |
+| `benchmark_runner.cpp` | Fourteen child experiments, current-run manifest, failure status, and aggregate summaries |
+| `tools/` | Synthetic data generation and completed-experiment visualization |
 
-The architecture emphasizes:
+The tracking directory is a collection of reusable components, not a separately
+built library. CMake currently compiles source lists into each executable. Main
+still holds `ActiveTrack` and the tracking loop. Extracting that orchestration and
+adding a unified detection interface are future tasks, not completed architecture.
 
-- Modular subsystem design
-- Separation of responsibilities
-- Reusable components
-- Quantitative evaluation
-- Reproducible benchmarking
-- Extensibility for future perception systems
-
-Rather than relying on existing perception frameworks, every major subsystem is implemented from first principles to develop a deeper understanding of the algorithms and software architecture used in modern autonomous systems.
-
----
-
-# Architectural Principles
-
-The project is built around several guiding principles.
-
-## Single Responsibility
-
-Each subsystem owns one well-defined responsibility.
-
-Examples include:
-
-- Tracking
-- Evaluation
-- Benchmark orchestration
-- Reporting
-- Visualization
-
-This minimizes coupling while improving maintainability.
-
----
-
-## Modular Design
-
-Reusable functionality is implemented independently of executable programs.
-
-Examples:
-
-- Tracking algorithms reside in the reusable `tracking/` library.
-- The perception pipeline consumes the tracking library.
-- The benchmark runner orchestrates experiments.
-- Reporting utilities operate independently of tracking.
-
----
-
-## Reproducible Experimentation
-
-Every benchmark produces deterministic outputs.
-
-Generated artifacts include:
-
-- Track histories
-- Frame state data
-- Evaluation metrics
-- Benchmark reports
-- Aggregate benchmark summaries
-
-This allows algorithmic changes to be evaluated quantitatively.
-
----
-
-## First-Principles Implementation
-
-Major components are implemented from scratch, including:
-
-- KD-tree spatial indexing
-- Hungarian assignment
-- Constant-velocity Kalman filter
-- Multi-object tracking
-- Evaluation framework
-- Benchmark automation
-
-The goal is to understand both implementation details and system-level software architecture.
-
----
-
-# Repository Architecture
+## Data flow
 
 ```text
-cpp-autonomy-foundations/
-
-├── basics/
-├── data_structures/
-├── tracking/
-├── perception_pipeline/
-├── tests/
-├── tools/
-├── docs/
-├── output/
-└── bin/
+Scenario generator -> numbered detection files and ground-truth CSV
+                   -> frame loading -> Kalman prediction -> association
+                   -> correction / births / missed-frame aging / deletion
+                   -> observation histories and exported frame states
+                   -> independent evaluation -> per-experiment reports
+                   -> successful-report manifest -> aggregate CSV and Markdown
+                   -> trajectory plots / state plots / GIF
 ```
 
-Each directory has a single responsibility.
-
-| Directory | Responsibility |
-|-----------|----------------|
-| basics | Modern C++ fundamentals |
-| data_structures | Core algorithms and spatial data structures |
-| tracking | Reusable tracking and evaluation library |
-| perception_pipeline | End-to-end perception executable |
-| tests | Standalone validation programs |
-| tools | Dataset generation and visualization utilities |
-| docs | Technical documentation |
-| output | Generated benchmark artifacts |
-| bin | Production and test executables |
-
----
-
-# High-Level System Architecture
-
-```text
-                   Benchmark Runner
-                          │
-                          ▼
-                 Perception Pipeline
-                          │
-        ┌─────────────────┼─────────────────┐
-        ▼                 ▼                 ▼
-   Frame Loader      Tracking Library   Evaluation
-                          │                 │
-                          ▼                 ▼
-                    Report Export     Benchmark Report
-                          │
-                          ▼
-                        Output/
-```
-
-The benchmark runner executes experiments.
-
-The perception pipeline processes frame data.
-
-The tracking library maintains object identities across time.
-
-The evaluation subsystem measures tracking quality.
-
-The reporting subsystem exports structured artifacts for later analysis.
-
----
-
-# Core Components
-
-## Tracking Library
-
-The tracking library contains reusable algorithms used by the perception pipeline.
-
-Responsibilities include:
-
-- KD-tree nearest-neighbor search
-- Greedy association
-- Hungarian assignment
-- Kalman filter state estimation
-- Track lifecycle management
-- Quantitative evaluation
-- Report generation
-
-The tracking library is intentionally independent of the executable pipeline.
-
----
-
-## Perception Pipeline
-
-The perception pipeline is the primary executable.
-
-Responsibilities include:
-
-- Frame ingestion
-- Runtime configuration
-- Tracker execution
-- Evaluation
-- Report generation
-
-The pipeline consumes reusable tracking components without implementing tracking algorithms directly.
-
----
-
-## Benchmark Runner
-
-The benchmark runner automates experimentation.
-
-Responsibilities include:
-
-- Executing benchmark scenarios
-- Running multiple association strategies
-- Aggregating benchmark results
-- Generating repository-wide benchmark reports
-
-The benchmark runner does not perform tracking.
-
-It orchestrates experiments.
-
----
-
-## Evaluation Framework
-
-The evaluation subsystem measures tracking quality.
-
-Metrics include:
-
-- Identity switches
-- Fragmentations
-- Track continuity
-- Identity preservation
-- Prediction error
-
-Evaluation is independent of both tracking algorithms and benchmark orchestration.
-
----
-
-## Reporting Pipeline
-
-Every experiment produces structured artifacts.
-
-```text
-Track Histories (.csv)
-
-↓
-
-Frame Data (.csv)
-
-↓
-
-Evaluation Report (.md)
-
-↓
-
-Benchmark Report (.csv)
-
-↓
-
-Benchmark Results (.csv)
-
-↓
-
-Benchmark Results (.md)
-```
-
-Markdown provides human-readable summaries.
-
-CSV provides machine-readable data for future tooling.
-
----
-
-# Data Flow
-
-The perception workflow follows a layered architecture.
-
-```text
-Scenario Generation
-        │
-        ▼
-Frame Files
-        │
-        ▼
-Frame Loader
-        │
-        ▼
-Kalman Prediction
-        │
-        ▼
-Data Association
-        │
-        ▼
-Tracker Update
-        │
-        ▼
-Evaluation
-        │
-        ▼
-Reporting
-        │
-        ▼
-Visualization
-```
-
-Each stage consumes the output of the previous stage while remaining logically independent.
-
----
-
-# Build Architecture
-
-The project uses CMake as its build system.
-
-Production executables:
-
-```text
-bin/
-
-    perception_pipeline
-
-    benchmark_runner
-```
-
-Test executables:
-
-```text
-bin/tests/
-
-    test_cost_matrix
-
-    test_csv_aggregator
-
-    test_evaluation
-
-    test_ground_truth_reader
-
-    test_hungarian
-
-    test_identity_evaluator
-```
-
-The build system supports incremental compilation while preserving a clean separation between source code and generated artifacts.
-
----
-
-# Version 2 Architecture
-
-The current architecture intentionally separates perception infrastructure from future sensor integration.
-
-Planned extensions include:
-
-- OpenCV video input
-- YOLO-based object detection
-- Mahalanobis gating
-- Constant-acceleration motion model
-- Sensor fusion
-- ROS integration
-
-The existing modular architecture was designed to accommodate these additions without requiring major structural changes.
-
----
-
-# Related Documentation
-
-Subsystem documentation:
-
-- [Repository Overview](../README.md)
-- [Tracking Library](../tracking/README.md)
-- [Perception Pipeline](../perception_pipeline/README.md)
-
-Development documentation:
-
-- [Developer Guide](DEVELOPER_GUIDE.md)
-- [Project Decisions](PROJECT_DECISIONS.md)
-- [Project Roadmap](PROJECT_ROADMAP.md)
+Predicted states are exported for debugging but do not enter observation histories.
+Track deletion preserves completed observation histories for evaluation. The
+[evaluation contract](EVALUATION_METRICS.md) defines matching and all four identity
+metrics. Tracker prediction error compares a prediction with its matched detection;
+it is separate from ground-truth identity evaluation.
+
+## Build and output boundaries
+
+C++17 targets use CMake and Eigen's imported `Eigen3::Eigen` target. All executables
+are written to the selected build directory. Test construction is controlled by
+`BUILD_TESTING`; full plotting/GIF validation is optional through
+`AUTONOMY_TEST_VISUALIZATION`. CTest invokes executable paths from target metadata,
+so tests do not depend on a source-tree binary directory.
+
+The benchmark runner has configured defaults plus CLI path overrides. Its default
+CSV/Markdown summaries belong to `<build>/output/`, not `docs/`. The source `output/`
+and `perception_pipeline/output/` files are historical examples. The documentation
+[benchmark snapshot](BENCHMARK_RESULTS.md) states its validation environment.
+
+The [artifact contract](PIPELINE_WORKFLOW.md) defines completion markers, output
+ownership, and failures. Staging protects each file; it does not provide an atomic
+transaction across an experiment directory. Runs sharing a directory are serialized.
+
+## Reproducibility and limits
+
+Fixed synthetic inputs and configuration support regression comparisons. Floating
+point results can vary with compiler/Eigen versions; runtime measurements vary
+between runs. The ten-frame scenarios do not establish large-scale or real-world
+performance. Tracker Hungarian currently lacks the Greedy distance gate, so their
+comparison includes that policy difference.
+
+[Future development](PROJECT_ROADMAP.md) starts with orchestration extraction.
+OpenCV, YOLO/ONNX, ROS 2, CUDA, TensorRT, and NVIDIA DRIVE are not integrated.

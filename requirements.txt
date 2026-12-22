@@ -1,0 +1,4 @@
+# Plotting/GIF dependencies; generation and core tests use the standard library.
+matplotlib>=3.8,<4
+imageio>=2.34,<3
+Pillow>=10,<13

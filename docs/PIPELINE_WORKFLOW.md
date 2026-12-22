@@ -41,9 +41,8 @@ printing is outside the timed region.
 
 A predicted row is emitted for each unmatched track/frame, including the frame in
 which that track expires. No rows follow its deletion. A frame with no active
-tracks and no detections emits no state rows. The existing Python CSV reader
-accesses numeric fields by name and tolerates the added column; rendering the state
-labels is deferred with the Python tooling audit.
+tracks and no detections emits no state rows. The Python plotter distinguishes these states with markers and labels and accepts
+legacy CSVs without a state column as matched-observation rows.
 
 ## Experiment completion and freshness
 
@@ -61,14 +60,20 @@ not be treated as a complete run without the completion marker.
 
 Before successful exports, the pipeline removes reserved generated files directly
 inside the chosen output directory: `track_<number>.csv`,
-`tracker_frame_<number>.png`, and `trajectory_plot.png`. This prevents obsolete
+`tracker_frame_<number>.png`, `trajectory_plot.png`, and `tracking_demo.gif`. This prevents obsolete
 tracks or rendered plots from being presented as current. Other filenames and
 subdirectories are retained. Regenerate plots from the new CSVs. Runs sharing an
 output directory must be serialized; distinct experiments use distinct directories.
 
 ## Benchmark failure and publication
 
-The runner removes both old summary files at startup. Before each child process,
+The runner defaults to the configured pipeline and dataset paths, with outputs
+under `<build>/output/`. `--pipeline`, `--frames-root`, `--output`, and `--summary`
+override these locations; see `benchmark_runner --help`. Default summaries are
+`<build>/output/benchmark_results.csv` and `<build>/output/BENCHMARK_RESULTS.md`.
+It does not overwrite `docs/BENCHMARK_RESULTS.md` by default.
+
+The runner removes both selected old summary files at startup. Before each child process,
 it removes that experiment's old completion marker. An experiment succeeds only
 if the child exits zero and produces a fresh report identifying the expected
 dataset and association method. A failed child has its report invalidated, even
@@ -93,5 +98,8 @@ only. Check the runner exit status and Markdown partial-run notice when consumin
 results. Publication failures include malformed reports and filesystem errors;
 they cannot be reported as a successful benchmark run.
 
-Audit validation runs from scratch source copies. Tracked executables, committed
-benchmark data, and curated demonstration images are not regenerated in place.
+Audit steps 1–4 used scratch source copies. Step 5 moved build products outside
+the checkout and removed the committed machine-specific executables. Current
+validation builds directly from source into an external build directory. Committed
+historical benchmark data and curated demonstration images are not regenerated
+in place.

@@ -12,6 +12,40 @@
 
 namespace fs = std::filesystem;
 
+struct BenchmarkOptions {
+    fs::path pipeline = AUTONOMY_DEFAULT_PIPELINE;
+    fs::path framesRoot = AUTONOMY_DEFAULT_FRAMES;
+    fs::path output = AUTONOMY_DEFAULT_OUTPUT;
+    fs::path summary;
+};
+
+// std::system uses a POSIX shell on the supported macOS/Linux targets.
+std::string shellQuote(const std::string& value) {
+    std::string result = "'";
+    for (char c : value) result += c == '\'' ? "'\\''" : std::string(1, c);
+    return result + "'";
+}
+
+BenchmarkOptions parseOptions(int argc, char** argv) {
+    BenchmarkOptions options;
+    for (int i = 1; i < argc; i += 2) {
+        if (i + 1 >= argc) throw std::runtime_error("Missing value for " + std::string(argv[i]));
+        const std::string key = argv[i];
+        const fs::path value = fs::absolute(argv[i + 1]).lexically_normal();
+        if (key == "--pipeline") options.pipeline = value;
+        else if (key == "--frames-root") options.framesRoot = value;
+        else if (key == "--output") options.output = value;
+        else if (key == "--summary") options.summary = value;
+        else throw std::runtime_error("Unknown option: " + key);
+    }
+    if (options.summary.empty()) options.summary = options.output / "BENCHMARK_RESULTS.md";
+    if (fs::absolute(options.summary).lexically_normal() ==
+        fs::absolute(options.output / "benchmark_results.csv").lexically_normal()) {
+        throw std::runtime_error("CSV and Markdown summaries must use different output paths");
+    }
+    return options;
+}
+
 struct BenchmarkDataset {
     std::string datasetName;
     std::string datasetPath;
@@ -27,20 +61,21 @@ std::string methodName(AssociationMethod method) {
     return method == AssociationMethod::Greedy ? "greedy" : "hungarian";
 }
 
-fs::path experimentDirectory(const BenchmarkExperiment& experiment) {
-    return fs::path("output") / experiment.datasetName / methodName(experiment.associationMethod);
+fs::path experimentDirectory(const BenchmarkExperiment& experiment, const BenchmarkOptions& options) {
+    return options.output / experiment.datasetName / methodName(experiment.associationMethod);
 }
 
-std::string buildCommand(const BenchmarkExperiment& experiment) {
-    return "./bin/perception_pipeline " + experiment.datasetPath + " " +
-        methodName(experiment.associationMethod) + " " + experimentDirectory(experiment).generic_string();
+std::string buildCommand(const BenchmarkExperiment& experiment, const BenchmarkOptions& options) {
+    return shellQuote(options.pipeline.string()) + " " + shellQuote(experiment.datasetPath) + " " +
+        shellQuote(methodName(experiment.associationMethod)) + " " +
+        shellQuote(experimentDirectory(experiment, options).string());
 }
 
-bool runExperiment(const BenchmarkExperiment& experiment) {
-    const auto report = experimentDirectory(experiment) / "benchmark_report.csv";
+bool runExperiment(const BenchmarkExperiment& experiment, const BenchmarkOptions& options) {
+    const auto report = experimentDirectory(experiment, options) / "benchmark_report.csv";
     try {
         fs::remove(report); // An exit-zero child must produce a new completion marker.
-        const auto command = buildCommand(experiment);
+        const auto command = buildCommand(experiment, options);
         std::cout << "Dataset: " << experiment.datasetName << '\n'
                   << "Association Method: " << methodName(experiment.associationMethod) << '\n'
                   << "Command:\n" << command << "\n\n" << std::flush;
@@ -72,28 +107,28 @@ bool runExperiment(const BenchmarkExperiment& experiment) {
     }
 }
 
-void removeSummaries() {
-    fs::remove("output/benchmark_results.csv");
-    fs::remove("docs/BENCHMARK_RESULTS.md");
+void removeSummaries(const BenchmarkOptions& options) {
+    fs::remove(options.output / "benchmark_results.csv");
+    fs::remove(options.summary);
 }
 
-int runBenchmarks() {
-    removeSummaries(); // Never leave an earlier summary looking like this run's result.
+int runBenchmarks(const BenchmarkOptions& options) {
+    removeSummaries(options); // Never leave an earlier summary looking like this run's result.
     const std::vector<BenchmarkDataset> datasets{
-        {"prediction_demo_clean", "perception_pipeline/frames/prediction_demo_clean"},
-        {"prediction_demo_noisy", "perception_pipeline/frames/prediction_demo_noisy"},
-        {"acceleration_demo", "perception_pipeline/frames/acceleration_demo"},
-        {"curved_demo", "perception_pipeline/frames/curved_demo"},
-        {"occlusion_demo", "perception_pipeline/frames/occlusion_demo"},
-        {"crossing_demo", "perception_pipeline/frames/crossing_demo"},
-        {"false_detection_demo", "perception_pipeline/frames/false_detection_demo"}
+        {"prediction_demo_clean", (options.framesRoot / "prediction_demo_clean").string()},
+        {"prediction_demo_noisy", (options.framesRoot / "prediction_demo_noisy").string()},
+        {"acceleration_demo", (options.framesRoot / "acceleration_demo").string()},
+        {"curved_demo", (options.framesRoot / "curved_demo").string()},
+        {"occlusion_demo", (options.framesRoot / "occlusion_demo").string()},
+        {"crossing_demo", (options.framesRoot / "crossing_demo").string()},
+        {"false_detection_demo", (options.framesRoot / "false_detection_demo").string()}
     };
     std::vector<fs::path> successfulReports;
     std::vector<BenchmarkExperiment> failedExperiments;
     for (const auto& dataset : datasets) {
         for (const auto method : {AssociationMethod::Greedy, AssociationMethod::Hungarian}) {
             const BenchmarkExperiment experiment{dataset.datasetName, dataset.datasetPath, method};
-            if (runExperiment(experiment)) successfulReports.push_back(experimentDirectory(experiment) / "benchmark_report.csv");
+            if (runExperiment(experiment, options)) successfulReports.push_back(experimentDirectory(experiment, options) / "benchmark_report.csv");
             else failedExperiments.push_back(experiment);
         }
     }
@@ -108,14 +143,14 @@ int runBenchmarks() {
         return 1;
     }
     try {
-        aggregateBenchmarkReports("output", successfulReports);
-        exportBenchmarkResultsMarkdown("output/benchmark_results.csv", "docs/BENCHMARK_RESULTS.md", failedExperiments.size());
+        aggregateBenchmarkReports(options.output.string(), successfulReports);
+        exportBenchmarkResultsMarkdown((options.output / "benchmark_results.csv").string(), options.summary.string(), failedExperiments.size());
     } catch (...) {
         // Neither summary may advertise a run if validation/publication failed.
         std::error_code error;
-        fs::remove("output/benchmark_results.csv", error);
+        fs::remove(options.output / "benchmark_results.csv", error);
         if (error) std::cerr << "Could not invalidate CSV summary: " << error.message() << '\n';
-        fs::remove("docs/BENCHMARK_RESULTS.md", error);
+        fs::remove(options.summary, error);
         if (error) std::cerr << "Could not invalidate Markdown summary: " << error.message() << '\n';
         throw;
     }
@@ -126,9 +161,14 @@ int runBenchmarks() {
     return 0;
 }
 
-int main() {
+int main(int argc, char** argv) {
     try {
-        return runBenchmarks();
+        if (argc == 2 && std::string(argv[1]) == "--help") {
+            std::cout << "Usage: benchmark_runner [--pipeline FILE] [--frames-root DIR] "
+                      << "[--output DIR] [--summary FILE]\n";
+            return 0;
+        }
+        return runBenchmarks(parseOptions(argc, argv));
     } catch (const std::exception& error) {
         std::cerr << "Benchmark run failed: " << error.what() << '\n';
         return 1;

@@ -1,21 +1,47 @@
-# Benchmark Results
+# Benchmark Results — Audit Snapshot
 
-Historical results: these scores predate audit step 3. See the corrected
-[evaluation matching and metric definitions](EVALUATION_METRICS.md) before comparing new results.
+This snapshot uses evaluation semantics v2 after all five audit repair steps.
+Environment: macOS ARM64, AppleClang 17.0.0, CMake 4.4.3, Eigen 5.0.1, Release
+build. All seven ten-frame datasets completed under both association methods.
+An alternate local Release build with Eigen 3.4.0 and Ninja Multi-Config also
+completed all 14 experiments. Linux CI execution is still pending.
 
-| Dataset|Method|IdentitySwitches|Fragmentations|AverageTrackContinuity|IdentityPreservationRate|TracksCreated|TracksDeleted|SuccessfulAssociations|MissedAssociations|AveragePredictionError|MaximumPredictionError|TotalAssociationRuntimeMs|AverageAssociationRuntimeMs |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| false_detection_demo|Hungarian|8|3|7.33333|62.2642|7|0|49|0|31.7335|139.628|0.220625|0.0245139 |
-| false_detection_demo|Greedy|0|0|8.83333|100|9|2|47|0|4.52031|21.2603|0.102042|0.011338 |
-| occlusion_demo|Hungarian|0|1|8.5|95|4|0|34|0|3.31426|20.3961|0.282626|0.0314029 |
-| occlusion_demo|Greedy|0|1|8.5|95|4|0|34|0|3.31426|20.3961|0.070791|0.00786567 |
-| curved_demo|Hungarian|0|0|10|100|4|0|36|0|3.97052|20.3961|0.092084|0.0102316 |
-| curved_demo|Greedy|0|0|10|100|4|0|36|0|3.97052|20.3961|0.066917|0.00743522 |
-| crossing_demo|Hungarian|0|0|10|100|4|0|36|0|3.12809|20.3961|0.088417|0.00982411 |
-| crossing_demo|Greedy|0|0|10|100|4|0|36|0|3.12809|20.3961|0.128498|0.0142776 |
-| prediction_demo_clean|Hungarian|0|0|10|100|4|0|36|0|3.12809|20.3961|0.142667|0.0158519 |
-| prediction_demo_clean|Greedy|0|0|10|100|4|0|36|0|3.12809|20.3961|0.083042|0.00922689 |
-| prediction_demo_noisy|Hungarian|0|0|10|100|4|0|36|0|12.0591|33|0.096541|0.0107268 |
-| prediction_demo_noisy|Greedy|1|0|10|77.5|5|1|35|0|12.4003|29.8296|0.081417|0.00904633 |
-| acceleration_demo|Hungarian|0|0|10|100|4|0|36|0|3.92812|20.3961|0.103835|0.0115372 |
-| acceleration_demo|Greedy|0|0|10|100|4|0|36|0|3.92812|20.3961|0.072416|0.00804622 |
+| Dataset | Method | ID switches | Fragments | Continuity (frames) | Preservation (%) | Missed associations |
+| --- | --- | --- | --- | --- | --- | --- |
+| acceleration_demo | Greedy | 0 | 0 | 10 | 100 | 0 |
+| acceleration_demo | Hungarian | 0 | 0 | 10 | 100 | 0 |
+| crossing_demo | Greedy | 0 | 0 | 10 | 100 | 0 |
+| crossing_demo | Hungarian | 0 | 0 | 10 | 100 | 0 |
+| curved_demo | Greedy | 0 | 0 | 10 | 100 | 0 |
+| curved_demo | Hungarian | 0 | 0 | 10 | 100 | 0 |
+| false_detection_demo | Greedy | 0 | 0 | 8.83333 | 100 | 10 |
+| false_detection_demo | Hungarian | 10 | 3 | 5.33333 | 56.6038 | 5 |
+| occlusion_demo | Greedy | 0 | 1 | 8.5 | 95 | 2 |
+| occlusion_demo | Hungarian | 0 | 1 | 8.5 | 95 | 2 |
+| prediction_demo_clean | Greedy | 0 | 0 | 10 | 100 | 0 |
+| prediction_demo_clean | Hungarian | 0 | 0 | 10 | 100 | 0 |
+| prediction_demo_noisy | Greedy | 1 | 0 | 9.75 | 97.5 | 4 |
+| prediction_demo_noisy | Hungarian | 0 | 0 | 10 | 100 | 0 |
+
+Continuity measures the longest consecutive same-ID run per object, averaged over
+annotated objects. Preservation uses a fixed one-to-one identity mapping across
+the sequence and includes missed observations in its denominator. It does not
+penalize false positives. See the [evaluation contract](EVALUATION_METRICS.md).
+Missed associations count existing track/frame pairs with no matched detection,
+including prediction-only intervals; see the [frame contract](PIPELINE_WORKFLOW.md).
+
+Tracker Greedy uses a squared-distance gate of 1000; tracker Hungarian currently
+has no gate. Evaluation applies its separate inclusive 25-unit gate to both. This
+comparison includes those association-policy differences. Prediction errors,
+creation/deletion counts, and per-run runtimes are available in each current
+`<build>/output/*/*/benchmark_report.csv` and the aggregate CSV. These are short,
+single-process measurements without warmup/repetition; no speed ranking is claimed.
+
+The step-5 default-run non-timing metrics match step 4. All 65 exported observation
+history files remain identical to the committed synthetic histories. The
+source-tree `output/` and `perception_pipeline/output/` remain historical examples,
+including metrics from older definitions. The runner now writes its generated
+Markdown under the build output instead of replacing this documentation snapshot.
+
+See [dataset recipes](../perception_pipeline/benchmarks/BENCHMARKS.md), the
+[Developer Guide](DEVELOPER_GUIDE.md), and the [audit record](V1_AUDIT.md).

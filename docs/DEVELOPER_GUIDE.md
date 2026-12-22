@@ -1,298 +1,150 @@
 # Developer Guide
 
-This document describes how to build, run, test, benchmark, and extend the autonomous perception platform.
+## Install dependencies
 
-It is intended for developers working on the project rather than users exploring the repository.
-
-
-# Development Philosophy
-
-This project follows an incremental development methodology:
-1. Implement one feature
-2. Build
-3. Validate
-4. Refactor
-5. Document
-
-This approach was used consistently throughout the project to maintain stability while introducing new functionality
-
----
-
-# Prerequisites
-
-The project currently requires:
-
-- C++17 compatible compiler
-- CMake (3.20 or newer)
-- Eigen 3
-- Python 3 (visualization and dataset generation)
-
-Recommended development environment:
-
-- macOS or Linux
-- Clang or GCC
-- Visual Studio Code
-
----
-
-# Building the Project
-
-Configure the build:
+macOS with Homebrew:
 
 ```bash
-cmake -S . -B build
+brew install cmake eigen python
 ```
 
-Build all targets:
+Ubuntu/Debian:
 
 ```bash
-cmake --build build
+sudo apt-get update
+sudo apt-get install cmake g++ libeigen3-dev python3 python3-venv
 ```
 
-Production executables are generated in:
+The build requires C++17 and CMake 3.20+. Eigen is discovered through its CMake
+configuration and linked as `Eigen3::Eigen`; no machine-specific include path is
+embedded in the source. For a custom installation, pass
+`-DEigen3_DIR=/path/to/share/eigen3/cmake` or `-DCMAKE_PREFIX_PATH=/installation/prefix`.
+See [Eigen's CMake guide](https://libeigen.gitlab.io/eigen/docs-nightly/TopicCMakeGuide.html).
+The local audit used Eigen 5.0.1, whose exported target retains the Eigen3 name.
 
-```text
-bin/
-```
+## Configure, build, and test
 
-Test executables are generated in:
-
-```text
-bin/tests/
-```
-
----
-
-# Running the Perception Pipeline
-
-The perception pipeline processes a single benchmark dataset using a selected association algorithm.
-
-Example:
+Run from the repository root:
 
 ```bash
-./bin/perception_pipeline \
-    perception_pipeline/frames/prediction_demo_clean \
-    hungarian
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DPython3_EXECUTABLE="$PWD/.venv/bin/python" \
+  -DAUTONOMY_TEST_VISUALIZATION=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
 ```
 
-Supported association methods:
+Use the virtual environment's executable path directly; resolving its symlink to
+the base interpreter can lose access to its packages. Requirements use compatible
+version ranges; the exact local validation versions are recorded in the
+[audit record](V1_AUDIT.md). Python 3.10+ is required for the Python tools.
 
-- greedy
-- hungarian
+`BUILD_TESTING=OFF` produces the two C++ executables without requiring Python.
+With tests enabled, missing Python produces a CMake warning and omits Python-based
+tests. `AUTONOMY_TEST_VISUALIZATION=ON` requires the plotting dependencies and makes
+missing dependencies a configuration error. Core tests and generation need only
+the standard library. [Tests](../tests/README.md) lists the test profiles.
 
-Each execution exports experiment artifacts into the configured output directory.
+Builds must be outside the source directory. Any external build path is supported,
+including spaces. Single-configuration generators place executables in
+`<build>/bin/` and tests in `<build>/bin/tests/`. Multi-configuration generators add
+the configuration directory, for example `<build>/bin/Release/`; use
+`cmake --build <build> --config Release` and `ctest --test-dir <build> -C Release`.
 
----
-
-# Running the Benchmark Suite
-
-The benchmark runner automates execution across every benchmark dataset and supported association strategy.
-
-Run:
+## Run one experiment
 
 ```bash
-./bin/benchmark_runner
+./build/bin/perception_pipeline \
+  perception_pipeline/frames/prediction_demo_clean hungarian \
+  build/output/prediction_demo_clean/hungarian
 ```
 
-The benchmark runner will:
+The arguments are frame directory, optional `greedy|hungarian`, and optional output
+directory. Direct pipeline paths are relative to the invocation directory. Its
+legacy output default remains `output`; supplying an experiment-specific build
+output is recommended. Runtime tracker configuration currently selects association
+only; filter parameters and lifecycle thresholds remain C++ configuration values.
 
-- Execute every benchmark dataset
-- Run every supported association algorithm
-- Export per-experiment reports
-- Aggregate benchmark results
-- Generate repository-wide benchmark summaries
-
-Generated outputs include:
-
-- Benchmark CSV summaries
-- Markdown benchmark reports
-
----
-
-Benchmark failures return a nonzero exit status. Partial summaries contain only
-successful experiments from the current invocation and are labeled in Markdown.
-See [Frame Processing and Artifact Completion](PIPELINE_WORKFLOW.md) for the
-completion-marker contract, output ownership, and failure behavior.
-
-# Running Individual Tests
-
-Individual validation programs are available in:
-
-```text
-bin/tests/
-```
-
-Examples:
+## Run all benchmarks
 
 ```bash
-./bin/tests/test_hungarian
-
-./bin/tests/test_identity_evaluator
-
-./bin/tests/test_ground_truth_reader
+./build/bin/benchmark_runner
 ```
 
-These tests validate individual library components independently of the perception pipeline.
+The defaults point to the configured pipeline executable, the source checkout's
+seven datasets, and `<build>/output/`. Reports appear at
+`<build>/output/benchmark_results.csv` and `<build>/output/BENCHMARK_RESULTS.md`.
+The runner does not overwrite the documentation snapshot by default.
 
----
-
-# Repository Layout
-
-```text
-cpp-autonomy-foundations/
-
-basics/
-
-data_structures/
-
-tracking/
-
-perception_pipeline/
-
-tests/
-
-tools/
-
-docs/
-
-output/
-
-bin/
-```
-
-Each directory has a single responsibility and is documented independently.
-
----
-
-# Common Development Workflow
-
-A typical development cycle follows the workflow below.
-
-```text
-Modify Source Code
-        │
-        ▼
-Build Project
-        │
-        ▼
-Run Individual Tests
-        │
-        ▼
-Run Perception Pipeline
-        │
-        ▼
-Run Benchmark Suite
-        │
-        ▼
-Review Generated Reports
-```
-
-This workflow encourages incremental validation before running full benchmark experiments.
-
----
-
-# Adding a New Benchmark Dataset
-
-To add a benchmark:
-
-1. Generate a new frame sequence.
-2. Generate the corresponding ground-truth file.
-3. Add the dataset under:
-
-```text
-perception_pipeline/frames/
-```
-
-4. Register the dataset in:
-
-```text
-benchmark_runner.cpp
-```
-
-The benchmark runner will automatically include the new experiment during execution.
-
----
-
-# Adding a New Association Algorithm
-
-The tracking library is designed to support interchangeable association strategies.
-
-Adding a new algorithm typically involves:
-
-1. Implementing the algorithm within the tracking library.
-2. Registering the algorithm in the runtime configuration.
-3. Updating the perception pipeline runtime selection.
-4. Adding benchmark coverage.
-5. Comparing results against existing algorithms.
-
-The benchmarking workflow allows new approaches to be evaluated without modifying the surrounding pipeline.
-
----
-
-# Debugging
-
-Subsystem-specific debug macros are available throughout the project.
-
-Current debug categories include:
-
-- HUNGARIAN_DEBUG
-- KALMAN_DEBUG
-- TRACK_HISTORY_DEBUG
-
-These provide detailed algorithm diagnostics while keeping normal execution output concise.
-
----
-
-# Troubleshooting
-
-Common issues include:
-
-### CMake configuration
-
-Reconfigure the project:
+Override locations explicitly when using relocated binaries or external data:
 
 ```bash
-cmake -S . -B build
+./build/bin/benchmark_runner \
+  --pipeline /path/to/perception_pipeline \
+  --frames-root /path/to/frames \
+  --output /path/to/results \
+  --summary /path/to/results/summary.md
 ```
 
-Rebuild:
+Paths with spaces and apostrophes are covered by an integration test. The runner's
+process launcher targets POSIX shells on macOS/Linux; Windows execution is not
+validated. An exit status of zero means every experiment and summary succeeded.
+Partial runs return nonzero and label the Markdown summary; failed runs cannot
+reuse old completion reports. See the [artifact contract](PIPELINE_WORKFLOW.md).
+
+## Generate datasets
 
 ```bash
-cmake --build build
+.venv/bin/python tools/generate_traffic_frames.py \
+  --output build/generated/occlusion --scenario occlusion --frames 10 --noise 0 --clear
 ```
 
----
+[Dataset definitions](../perception_pipeline/benchmarks/BENCHMARKS.md) list all
+seven benchmark recipes. Annotation bounds follow `--frames`. Trajectories still
+end at their scenario-defined frame ten, so a longer sequence may end in empty
+frames. Occluded objects remain annotated; false detections receive no ground
+truth IDs. Noise must be finite and nonnegative, and frame count must be positive.
+A shorter rerun with obsolete frame files requires `--clear`, which removes only
+`frame_*.txt` files and preserves unrelated notes.
 
-### Missing benchmark artifacts
-
-Run the benchmark suite again:
+## Plot and animate completed experiments
 
 ```bash
-./bin/benchmark_runner
+.venv/bin/python tools/visualize_tracks.py \
+  --output build/output/crossing_demo/hungarian
+.venv/bin/python tools/visualize_tracks.py --tracker --frame 5 \
+  --output build/output/occlusion_demo/greedy
+.venv/bin/python tools/generate_tracking_demo.py \
+  --output build/output/crossing_demo/hungarian --duration-ms 200
 ```
 
----
+All tools work from another directory when passed script and data paths. The
+visualizers default to the source checkout's `build/output/crossing_demo/hungarian`;
+use `--output` for custom build directories. The experiment's completion report
+supplies dataset/method labels. `--save-dir` separates rendered outputs from CSVs.
+GIF generation uses the active interpreter, renders in-process, and infers frames
+from exported states; `--first-frame` and `--last-frame` select an explicit range.
 
-### Visualization updates
+Plots save headlessly by default using Matplotlib's
+[Agg backend](https://matplotlib.org/stable/users/explain/figure/backends.html).
+`--show` enables an interactive window when a GUI backend is available.
+`--list-frames` lists exported states without importing plotting packages.
+Empty state tables render an explanatory frame instead of failing.
+Created, matched, and prediction-only states have distinct markers and labels.
+GIF duration is specified in milliseconds and checked by decoding the generated
+file with Pillow. Missing packages, incomplete experiments, malformed CSVs, and
+invalid arguments produce nonzero exits.
 
-Visualization tools are located in:
+## Development and validation limits
 
-```text
-tools/
-```
+Keep edits incremental: inspect, implement, build, test, benchmark, review outputs,
+and document changed semantics. Debug macros remain `HUNGARIAN_DEBUG`,
+`KALMAN_DEBUG`, and `TRACK_HISTORY_DEBUG`; supply compiler definitions when needed.
 
-Generated artifacts are stored under:
-
-```text
-output/
-```
-
----
-
-# Related Documentation
-
-- [Repository Overview](../README.md)
-- [Project Architecture](PROJECT_ARCHITECTURE.md)
-- [Tracking Library](../tracking/README.md)
-- [Perception Pipeline](../perception_pipeline/README.md)
-- [Project Decisions](PROJECT_DECISIONS.md)
+The [CI workflow](../.github/workflows/ci.yml) configures Linux and macOS jobs using
+fresh builds, Python dependencies, the complete test suite, all 14 experiments,
+and a real GIF. Creating the workflow does not establish that its remote jobs
+passed. Linux execution was unavailable in this audit session; the Docker daemon
+was not running. No ROS 2 or detector integration is included in the audit.

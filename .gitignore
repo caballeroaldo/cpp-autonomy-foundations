@@ -1,38 +1,29 @@
-# Compiled executables
+# Build products (historical tracked results are retained explicitly).
+/build/
+/build-*/
+/bin/
+/output/
+/perception_pipeline/output/
+*.o
 *.out
 *.exe
-*.o
-
-
-# C++ outputs built next to sources in basics/
-basics/*
-!basics/*.cpp
-
-# data-structures/
-data-structures/*
-!data-structures/*.cpp
-
-# tracking/
-tracking/*
-!tracking/*.cpp
-!tracking/*.hpp
-!tracking/*.mkd
-
-# Mac system files
-.DS_Store
-
-# Build directories
-build/
-
-# VS Code settings (optional)
-.vscode/
-
-# CMake (for later)
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
 Makefile
 
-# Ignore specific executables in perception_pipeline (no extension)
-perception_pipeline/executables
-perception_pipeline/frames/tmp
+# Compiling the learning exercises beside their sources.
+/basics/*
+!/basics/*.cpp
+!/basics/*.md
+/data_structures/*
+!/data_structures/*.cpp
+!/data_structures/*.md
+
+# Python and editor state.
+.venv/
+__pycache__/
+*.py[cod]
+.vscode/
+.DS_Store
+/perception_pipeline/frames/tmp/

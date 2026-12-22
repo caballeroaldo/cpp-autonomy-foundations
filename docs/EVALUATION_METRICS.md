@@ -100,10 +100,12 @@ The four report field names and CSV layout are retained. Their definitions now
 follow this contract. Earlier reports used independent nearest-track matching,
 first-match identity anchoring, adjacent-record switch counting that lost identity
 across misses, and continuity that allowed identity changes within a run.
-Checked-in reports under `output/`, `docs/BENCHMARK_RESULTS.md`, and the older
-`perception_pipeline/benchmarks/benchmark_results.md` predate v2. They are historical
-results and should not be compared as if the metric definitions were unchanged.
-Audit validation runs in a scratch copy and does not overwrite those artifacts.
+Checked-in data under `output/` and `perception_pipeline/output/` predates v2 and
+remains historical. `docs/BENCHMARK_RESULTS.md` now contains a refreshed audit
+snapshot with its environment stated. Earlier narrative results are described in
+`perception_pipeline/benchmarks/benchmark_results.md`. Do not compare pre-v2 scores
+as if the definitions were unchanged. Fresh benchmark outputs stay under the
+configured build directory.
 
 Matching is validated on small synthetic cases, including exhaustive assignment
 oracles. Runtime and the Hungarian solver's existing iteration limit still bound
