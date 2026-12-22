@@ -2,6 +2,7 @@
 #include <cmath>
 #include <limits>
 #include <numeric>
+#include <random>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -16,11 +17,14 @@ struct HungarianTestCase
     std::vector<Association> expected;
 };
 
-bool runTest(const HungarianTestCase& test)
+bool runTest(const HungarianTestCase& test, bool verbose = true)
 {
-    std::cout << "\n========================================\n";
-    std::cout << test.name << "\n";
-    std::cout << "========================================\n";
+    if (verbose) {
+        std::cout << "\n========================================\n";
+        std::cout << test.name << "\n";
+        std::cout << "========================================\n";
+
+    }
 
     std::vector<Association> result;
     try {
@@ -66,7 +70,9 @@ bool runTest(const HungarianTestCase& test)
         optimalCost = std::min(optimalCost, cost);
     } while (std::next_permutation(columns.begin(), columns.end()));
     passed = passed && std::abs(actualCost - optimalCost) < 1e-6;
-    std::cout << "Assignment cost: " << actualCost << ", optimum: " << optimalCost << "\n";
+    if (verbose || !passed) {
+        std::cout << "Assignment cost: " << actualCost << ", optimum: " << optimalCost << "\n";
+    }
 
     if (!test.expected.empty()) {
         auto byTrack = [](const Association& first, const Association& second) {
@@ -87,36 +93,39 @@ bool runTest(const HungarianTestCase& test)
         }
     }
 
-    std::cout << "\nExpected:\n";
+    if (verbose || !passed) {
+        std::cout << "\nExpected:\n";
 
-    for (const auto& assignment : test.expected)
-    {
-        std::cout
-            << "Track "
-            << assignment.trackIndex
-            << " -> Detection "
-            << assignment.detectionIndex
-            << "\n";
+        for (const auto& assignment : test.expected)
+        {
+            std::cout
+                << "Track "
+                << assignment.trackIndex
+                << " -> Detection "
+                << assignment.detectionIndex
+                << "\n";
+        }
+
+        std::cout << "\nResult:\n";
+
+        for (const auto& assignment : result)
+        {
+            std::cout
+                << "Track "
+                << assignment.trackIndex
+                << " -> Detection "
+                << assignment.detectionIndex
+                << "\n";
+        }
+
+        std::cout << "\n";
+
+        if (passed)
+            std::cout << "PASSED\n";
+        else
+            std::cout << "FAILED\n";
+
     }
-
-    std::cout << "\nResult:\n";
-
-    for (const auto& assignment : result)
-    {
-        std::cout
-            << "Track "
-            << assignment.trackIndex
-            << " -> Detection "
-            << assignment.detectionIndex
-            << "\n";
-    }
-
-    std::cout << "\n";
-
-    if (passed)
-        std::cout << "PASSED\n";
-    else
-        std::cout << "FAILED\n";
 
     return passed;
 }
@@ -251,6 +260,56 @@ HungarianTestCase makeFalseDetectionRegressionTest() {
     return test;
 }
 
+HungarianTestCase makeRectangularTest(bool moreTracks) {
+    HungarianTestCase test;
+    test.name = moreTracks ? "Three tracks / two detections" : "Two tracks / three detections";
+    const std::vector<Point> fewer{{0, 0}, {10, 0}};
+    const std::vector<Point> more{{1, 0}, {11, 0}, {30, 0}};
+    test.matrix = moreTracks ? buildCostMatrix(more, fewer) : buildCostMatrix(fewer, more);
+    return test;
+}
+
+bool runGeneratedTests() {
+    std::mt19937 random(42);
+    int total = 0;
+    for (int trackCount = 0; trackCount <= 6; ++trackCount) {
+        for (int detectionCount = 0; detectionCount <= 6; ++detectionCount) {
+            for (int trial = 0; trial < 12; ++trial) {
+                std::vector<Point> tracks(trackCount);
+                std::vector<Point> detections(detectionCount);
+                for (auto& point : tracks) {
+                    point = {(random() % 120) / 4.0, (random() % 120) / 4.0};
+                }
+                for (auto& point : detections) {
+                    point = {(random() % 120) / 4.0, (random() % 120) / 4.0};
+                }
+                HungarianTestCase test;
+                test.name = "Generated " + std::to_string(trackCount) + "x" +
+                    std::to_string(detectionCount) + " trial " + std::to_string(trial);
+                test.matrix = buildCostMatrix(tracks, detections);
+                if (trial % 2 == 0) {
+                    for (int row = 0; row < trackCount; ++row) {
+                        for (int col = 0; col < detectionCount; ++col) {
+                            test.matrix.costs[row][col] = random() % 30;
+                        }
+                    }
+                }
+                if (!runTest(test, false)) {
+                    std::cerr << "FAILED: " << test.name << " (seed 42)\n";
+                    for (const auto& row : test.matrix.costs) {
+                        for (double cost : row) std::cerr << cost << ' ';
+                        std::cerr << '\n';
+                    }
+                    return false;
+                }
+                ++total;
+            }
+        }
+    }
+    std::cout << "Passed " << total << " generated cost/geometry cases against exhaustive optima.\n";
+    return true;
+}
+
 int main()
 {
     int passed = 0;
@@ -271,6 +330,20 @@ int main()
 
     ++total;
     passed += runTest(makeFalseDetectionRegressionTest());
+
+    ++total;
+    passed += runTest(makeRectangularTest(false));
+    ++total;
+    passed += runTest(makeRectangularTest(true));
+
+    HungarianTestCase tied;
+    tied.name = "Tied rectangular assignment";
+    tied.matrix = buildCostMatrix({{0, 0}, {0, 0}}, {{0, 0}, {0, 0}, {0, 0}});
+    ++total;
+    passed += runTest(tied);
+
+    ++total;
+    passed += runGeneratedTests();
 
     std::cout
         << "\n========================================\n"

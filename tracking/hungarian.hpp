@@ -24,5 +24,6 @@ CostMatrix buildCostMatrix(
 // Hungarian Solver
 //--------------------------------------------------
 
+// Returns no assignments when either input set is empty.
 std::vector<Association> hungarianAssignment(
     CostMatrix matrix);

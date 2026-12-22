@@ -6,21 +6,13 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <stdexcept>
 
 namespace {
 
     struct ZeroState {
         int row = -1;
         int col = -1;
-
-        bool starred = false;
-        bool primed = false;
-    };
-
-    enum class Mark {
-        None, 
-        Star,
-        Prime
     };
 
     struct CoverState {
@@ -32,7 +24,6 @@ namespace {
         CostMatrix matrix;
         std::vector<ZeroState> starredZeros;
         std::vector<ZeroState> primedZeros;
-        std::vector<std::vector<Mark>> marks;
         CoverState cover;
     };
 
@@ -42,8 +33,6 @@ namespace {
     };
 
     struct AugmentingPath {
-        std::vector<ZeroState*> zeros;
-
         std::vector<PathNode> coordinates;
     };
 
@@ -113,8 +102,6 @@ namespace {
                     ZeroState zero;
                     zero.row = static_cast<int>(row);
                     zero.col = static_cast<int>(col);
-
-                    zero.starred = true;
 
                     assignments.push_back(zero);
 
@@ -262,8 +249,6 @@ namespace {
                     zero.row = static_cast<int>(row);
                     zero.col = static_cast<int>(col);
 
-                    zero.primed = true;
-
                     return true;
                 }
             }
@@ -273,50 +258,37 @@ namespace {
     }
 
     void primeZero(HungarianState& state, const ZeroState& zero) {
-        ZeroState primed = zero;
-
-        primed.starred = false;
-        primed.primed = true;
-
-        state.primedZeros.push_back(primed);
+        state.primedZeros.push_back(zero);
     }
 
     //--------------------------------------------------
-    // Finding Zeros & Removing Prime Zeros and Covers
+    // Zero Lookup
     //--------------------------------------------------
+    // Container membership is the only source of star/prime state.
     const ZeroState* findStarInRow(const HungarianState& state, int row) {
-        for (std::size_t col = 0; col < state.marks[row].size(); ++col) {
-            if (state.marks[row][col] == Mark::Star) {
-                static ZeroState zero;
-                zero.row = row;
-                zero.col = static_cast<int>(col);
-                zero.starred = true;
-                zero.primed = false;
-
-                return &zero;
-            }
-        }
-
-        return nullptr;
-    }
-
-    bool rowContainsStar(const HungarianState& state, int row) {
-
-        return findStarInRow(state, row) != nullptr;
-    }
-
-    ZeroState* findMutablePrimeInRow(HungarianState& state, int row) {
-        for (auto& zero : state.primedZeros) {
+        for (const auto& zero : state.starredZeros) {
             if (zero.row == row) {
                 return &zero;
             }
         }
-
         return nullptr;
     }
 
-    ZeroState* findMutablePrime(HungarianState& state, int row, int col) {
-        for (auto& zero : state.primedZeros) {
+    bool rowContainsStar(const HungarianState& state, int row) {
+        return findStarInRow(state, row) != nullptr;
+    }
+
+    const ZeroState* findPrimeInRow(const HungarianState& state, int row) {
+        for (const auto& zero : state.primedZeros) {
+            if (zero.row == row) {
+                return &zero;
+            }
+        }
+        return nullptr;
+    }
+
+    const ZeroState* findPrime(const HungarianState& state, int row, int col) {
+        for (const auto& zero : state.primedZeros) {
             if (zero.row == row && zero.col == col) {
                 return &zero;
             }
@@ -324,46 +296,12 @@ namespace {
         return nullptr;
     }
 
-    const ZeroState* findPrimeInRow(const HungarianState& state, int row) {
-        for (std::size_t col = 0; col < state.marks[row].size(); ++col) {
-            if (state.marks[row][col] == Mark::Prime) {
-                static ZeroState zero;
-
-                zero.row = row;
-                zero.col = static_cast<int>(col);
-                zero.starred = false;
-                zero.primed = true;
-
-                return &zero;
-            }
-        }
-
-        return nullptr;
-    }
-
-    ZeroState* findMutableStarInColumn(HungarianState& state, int col) {
-        for (auto& zero : state.starredZeros) {
+    const ZeroState* findStarInColumn(const HungarianState& state, int col) {
+        for (const auto& zero : state.starredZeros) {
             if (zero.col == col) {
                 return &zero;
             }
         }
-        return nullptr;
-    }
-
-    const ZeroState* findStarInColumn(const HungarianState& state, int col) {
-        for (std::size_t row = 0; row < state.marks.size(); ++row) {
-            if (state.marks[row][col] == Mark::Star) {
-                static ZeroState zero;
-
-                zero.row = static_cast<int>(row);
-                zero.col = col;
-                zero.starred = true;
-                zero.primed = false;
-
-                return &zero;
-            }
-        }
-
         return nullptr;
     }
 
@@ -398,68 +336,30 @@ namespace {
     // Augmenting Path
     //--------------------------------------------------
 
-    AugmentingPath augmentPath(HungarianState& state, ZeroState* startingPrime) {
+    AugmentingPath augmentPath(const HungarianState& state, const ZeroState& startingPrime) {
         AugmentingPath path;
+        path.coordinates.push_back({startingPrime.row, startingPrime.col});
 
-        path.zeros.push_back(startingPrime);
-        path.coordinates.push_back({startingPrime->row, startingPrime->col});
-
+        // Build the entire alternating prime/star path before changing any marks.
+        // Coordinates remain valid when starredZeros is erased or reallocated.
         while (true) {
-            ZeroState* last = path.zeros.back();
-
-            if (last->primed) {
-                ZeroState* star = findMutableStarInColumn(state, last->col);
-
-                if (star == nullptr) {
-                    break;
-                }
-
-                path.zeros.push_back(star);
-                path.coordinates.push_back({star->row, star->col});
+            const auto* star = findStarInColumn(state, path.coordinates.back().col);
+            if (star == nullptr) {
+                break;
             }
-            else
-            {
-                ZeroState* prime = findMutablePrimeInRow(state, last->row);
+            path.coordinates.push_back({star->row, star->col});
 
-                if (prime == nullptr) {
-                    break;
-                }
-                path.zeros.push_back(prime);
-                path.coordinates.push_back({prime->row, prime->col});
+            const auto* prime = findPrimeInRow(state, star->row);
+            if (prime == nullptr) {
+                throw std::logic_error("Hungarian augmenting path is missing a primed zero");
             }
+            path.coordinates.push_back({prime->row, prime->col});
         }
 
         return path;
     }
 
-    void rebuildStarredZeros(HungarianState& state) {
-        state.starredZeros.clear();
-
-        for (std::size_t row = 0; row < state.marks.size(); ++row) {
-            for (std::size_t col = 0; col < state.marks[row].size(); ++col) {
-                if (state.marks[row][col] == Mark::Star) {
-                    ZeroState zero;
-
-                    zero.row = static_cast<int>(row);
-                    zero.col = static_cast<int>(col);
-                    zero.starred = true;
-                    zero.primed = false;
-
-                    state.starredZeros.push_back(zero);
-                }
-            }
-        }
-    }
-
     void applyAugmentingPath(HungarianState& state, const AugmentingPath& path) {
-        /*
-        std::cout << "\nApplying path:\n";
-
-        for (const auto& node : path.coordinates) {
-            std::cout << "(" << node.row << ", " << node.col << ")\n";
-        }
-        */
-
         // Remove starred zeros on the path.
         for (const auto& node : path.coordinates) {
             auto it = std::remove_if(state.starredZeros.begin(), state.starredZeros.end(),[&](const ZeroState& current) {
@@ -470,15 +370,12 @@ namespace {
 
         // Promote primed zeros to starred zeros.
         for (const auto& node : path.coordinates) {
-            auto prime = findMutablePrime(state, node.row, node.col);
+            auto prime = findPrime(state, node.row, node.col);
             if (prime == nullptr) {
                 continue;
             }
 
             ZeroState star = *prime;
-
-            star.primed = false;
-            star.starred = true;
 
             state.starredZeros.push_back(star);
         }
@@ -491,16 +388,6 @@ namespace {
 
         // Reinitialize the cover.
         initializeCover(state);
-        
-        /*
-        std::cout << "\nStarred zeros after augmentation\n";
-
-        for (const auto& zero : state.starredZeros) {
-            std::cout << "(" << zero.row << ", " << zero.col << ")\n";
-
-        }
-        std::cout << "\n";
-        */
     }
 
     //--------------------------------------------------
@@ -580,23 +467,12 @@ namespace {
         std::cout << "\nAugmenting Path\n";
         std::cout << "----------------\n";
         
-        std::cout << path.zeros.size() << "\n";
+        std::cout << path.coordinates.size() << "\n";
 
-        for (const auto* zero : path.zeros) {
-            std::cout
-                << "("
-                << zero->row
-                << ", "
-                << zero->col
-                << ") ";
-
-            if (zero->starred)
-                std::cout << "[STAR]";
-
-            if (zero->primed)
-                std::cout << "[PRIME]";
-
-            std::cout << "\n";
+        for (std::size_t i = 0; i < path.coordinates.size(); ++i) {
+            const auto& node = path.coordinates[i];
+            std::cout << "(" << node.row << ", " << node.col << ") "
+                      << (i % 2 == 0 ? "[PRIME]" : "[STAR]") << "\n";
         }
     }
 }
@@ -634,9 +510,14 @@ CostMatrix buildCostMatrix(const std::vector<Point>& predictedPositions, const s
 //--------------------------------------------------
 
 std::vector<Association> hungarianAssignment(CostMatrix matrix) {
+    // No real pair can be formed, including matrices padded for one empty side.
+    if (matrix.costs.empty() || matrix.originalTrackCount == 0 ||
+        matrix.originalDetectionCount == 0) {
+        return {};
+    }
+
     HungarianState state;
     state.matrix = std::move(matrix);
-    state.marks.assign(state.matrix.costs.size(), std::vector<Mark>(state.matrix.costs[0].size(), Mark::None));
 
     #ifdef HUNGARIAN_DEBUG
     printCostMatrix(state.matrix, "Original Matrix");
@@ -651,28 +532,6 @@ std::vector<Association> hungarianAssignment(CostMatrix matrix) {
     
     state.starredZeros = createInitialStarredZeros(state.matrix);
     
-    for(const auto& zero : state.starredZeros) {
-        state.marks[zero.row][zero.col] = Mark::Star;
-    }
-
-    /*
-    #ifdef HUNGARIAN_DEBUG
-    std::cout << "\nInitial Mark Matrix\n";
-    for (std::size_t row = 0; row < state.marks.size(); ++row) {
-        for (std::size_t col = 0; col < state.marks[row].size(); ++col) {
-            if (state.marks[row][col] == Mark::Star) {
-                std::cout << "* ";
-            }
-            else {
-                std::cout << ". ";
-            }
-        }
-
-        std::cout << "\n";
-    }
-    #endif
-    */
-
     initializeCover(state);
 
     int iteration = 0;
@@ -758,34 +617,6 @@ std::vector<Association> hungarianAssignment(CostMatrix matrix) {
 
         bool foundUncovered = findUncoveredZero(state, uncoveredZero);
         
-        bool starred = false;
-
-        for (const auto& zero : state.starredZeros) {
-            if (zero.row == uncoveredZero.row && zero.col == uncoveredZero.col) {
-                starred = true;
-                break;
-            }
-        }
-
-        bool primed = false;
-
-        for (const auto& zero : state.primedZeros) {
-            if (zero.row == uncoveredZero.row && zero.col == uncoveredZero.col) {
-                primed = true;
-                break;
-            }
-        }
-        /*
-        if (foundUncovered) {
-            std::cout
-                << "Candidate status: "
-                << "starred=" << starred
-                << " primed=" << primed
-                << "\n";
-        }
-        std::cout << "Found uncovered zero: " << (foundUncovered ? "Yes" : "No") << "\n";
-        */
-
         if (foundUncovered) {
             // std::cout << "Zero at (" << uncoveredZero.row << ", " << uncoveredZero.col << ")\n";
             primeZero(state, uncoveredZero);
@@ -803,8 +634,7 @@ std::vector<Association> hungarianAssignment(CostMatrix matrix) {
                 #ifdef HUNGARIAN_DEBUG
                 std::cout << "Building augmenting path\n";
                 #endif
-                ZeroState* prime = &state.primedZeros.back();
-                AugmentingPath path = augmentPath(state, prime);
+                AugmentingPath path = augmentPath(state, state.primedZeros.back());
                 
                 #ifdef HUNGARIAN_DEBUG
                 printAugmentingPath(path);

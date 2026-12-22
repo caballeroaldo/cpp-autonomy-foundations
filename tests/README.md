@@ -40,17 +40,25 @@ The Hungarian test checks assignment cardinality, index bounds, uniqueness, and
 optimal cost using exhaustive enumeration of the small fixture matrices. It does
 not require assignment results to be returned in a particular order.
 
-## Step 1 audit status
+## Audit repair status through step 2
 
-This change repairs the test infrastructure and records existing production
-failures. It does not fix tracking, evaluation, reporting, or generator behavior.
-The full suite currently returns failure: six baseline tests and two regression
-checks pass, while fifteen defect regressions fail. No tests are disabled or
-marked as expected failures. A green baseline alone is not release validation.
+Step 1 repaired the test infrastructure and recorded existing production failures.
+Step 2 fixed Hungarian state handling and empty inputs. The full suite currently
+returns failure: six baseline tests and four regression checks pass, while thirteen
+defect regressions fail. No tests are disabled or marked as expected failures.
+A green baseline alone is not release validation.
+
+Hungarian coverage now includes both empty sides, tracks without detections,
+detections without tracks, both rectangular orientations, and tied assignments.
+The component test also compares 588 fixed-seed cases (sizes zero through six on
+each side) against exhaustive optima, alternating geometric and arbitrary costs.
+Generated geometric coordinates include quarter-unit fractions. These small cases
+exercise assignment validity and optimality; they do not establish a scalability
+or runtime bound. The existing iteration limit remains unchanged.
 
 | Regression cases | Current result |
 | --- | --- |
-| Hungarian geometric assignment and empty inputs | Fail; empty-input process crashes |
+| Hungarian geometric assignment and empty inputs | Pass |
 | One-to-one identity matching and preservation scoring | Fail |
 | CSV aggregation with an absent output directory | Fail |
 | Prediction and track expiration across empty frames | Fail |
@@ -78,5 +86,5 @@ rest of the suite still reports results. The benchmark failure probes deliberate
 run without the pipeline executable in their temporary working directory.
 
 The existing CMake output policy still writes build products under the source
-`bin/` directory. Step 1 validation used a scratch source copy to preserve tracked
+`bin/` directory. Audit validation used scratch source copies to preserve tracked
 executables and benchmark artifacts. Changing that output policy remains deferred.

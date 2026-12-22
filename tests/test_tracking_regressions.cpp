@@ -30,8 +30,14 @@ void testHungarianGeometry() {
 }
 
 void testHungarianEmpty() {
+    require(hungarianAssignment(CostMatrix{}).empty(),
+            "Default empty matrix must produce no assignments");
     require(hungarianAssignment(buildCostMatrix({}, {})).empty(),
             "Empty inputs must produce no assignments");
+    require(hungarianAssignment(buildCostMatrix({}, {{1, 2}, {3, 4}})).empty(),
+            "Detections without tracks must produce no assignments");
+    require(hungarianAssignment(buildCostMatrix({{1, 2}, {3, 4}}, {})).empty(),
+            "Tracks without detections must produce no assignments");
 }
 
 void testIdentityUniqueness() {
