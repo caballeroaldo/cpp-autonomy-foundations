@@ -1,7 +1,5 @@
-#include <algorithm>
 #include <filesystem>
 #include <iostream>
-#include <limits>
 #include <regex>
 #include <stdexcept>
 #include <string>
@@ -14,49 +12,11 @@
 #include "../tracking/evaluation.hpp"
 #include "../tracking/report_export.hpp"
 #include "../tracking/csv_report_export.hpp"
-#include "frame_loader.hpp"
+#include "text_directory_detection_source.hpp"
 #include "trajectory_export.hpp"
 #include "frame_export.hpp"
 
 namespace fs = std::filesystem;
-
-struct FrameFile {
-    int number;
-    std::string path;
-};
-
-std::vector<FrameFile> getFrameFiles(const std::string& folderPath) {
-    if (!fs::is_directory(folderPath)) {
-        throw std::runtime_error("Frames folder not found: " + folderPath);
-    }
-    const std::regex pattern("frame_([0-9]+)\\.txt");
-    std::vector<FrameFile> files;
-    for (const auto& entry : fs::directory_iterator(folderPath)) {
-        if (!entry.is_regular_file()) continue;
-        const auto name = entry.path().filename().string();
-        std::smatch match;
-        if (std::regex_match(name, match, pattern)) {
-            const auto number = std::stoll(match[1].str());
-            if (number > std::numeric_limits<int>::max()) {
-                throw std::runtime_error("Frame number is too large: " + name);
-            }
-            files.push_back({static_cast<int>(number), entry.path().string()});
-        } else if (name.rfind("frame_", 0) == 0 && entry.path().extension() == ".txt") {
-            throw std::runtime_error("Invalid frame filename: " + name);
-        }
-    }
-    std::sort(files.begin(), files.end(), [](const auto& first, const auto& second) {
-        return first.number < second.number;
-    });
-    if (files.empty()) throw std::runtime_error("No frame files found in " + folderPath);
-    for (std::size_t i = 1; i < files.size(); ++i) {
-        if (static_cast<long long>(files[i].number) - files[i - 1].number != 1) {
-            throw std::runtime_error("Duplicate or missing numbered frame before " + files[i].path +
-                                     "; represent missed detections with an empty frame file");
-        }
-    }
-    return files;
-}
 
 void removeStaleRunArtifacts(const fs::path& directory) {
     // These names belong to the pipeline and its visualization tool. Keep other
@@ -88,21 +48,22 @@ int runPipeline(int argc, char** argv) {
     // A report is the completion marker for this attempt. Old data may remain on
     // failure, but cannot be presented as a successfully completed new experiment.
     fs::remove(outputDirectory / "benchmark_report.csv");
-    const auto frameFiles = getFrameFiles(frameFolder);
+    TextDirectoryDetectionSource textSource(frameFolder);
+    DetectionSource& source = textSource;
     const auto groundTruth = loadGroundTruth((fs::path(frameFolder) / "ground_truth_tracks.csv").string());
     MultiObjectTracker tracker(config);
     std::vector<FrameRecord> frameRecords;
     double totalAssociationRuntimeMs = 0.0;
     std::size_t processedAssociationFrames = 0;
 
-    for (const auto& frame : frameFiles) {
-        printFrameHeader(frame.number);
-        const auto detections = loadFrame(frame.path);
+    while (const auto frame = source.next()) {
+        printFrameHeader(frame->frameNumber);
+        const auto& detections = frame->detections;
         if (tracker.activeTrackCount() != 0 && !detections.empty()) {
             std::cout << "Association Method: "
                       << (config.associationMethod == AssociationMethod::Greedy ? "Greedy" : "Hungarian") << '\n';
         }
-        const auto result = tracker.processFrame(frame.number, detections);
+        const auto result = tracker.processFrame(frame->frameNumber, detections);
         frameRecords.insert(frameRecords.end(), result.records.begin(), result.records.end());
         totalAssociationRuntimeMs += result.associationRuntimeMs;
         if (result.associationExecuted) ++processedAssociationFrames;

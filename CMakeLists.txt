@@ -29,6 +29,7 @@ set(TEST_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/tests)
 
 set(PERCEPTION_PIPELINE_SOURCES
     perception_pipeline/main.cpp
+    perception_pipeline/text_directory_detection_source.cpp
     perception_pipeline/frame_loader.cpp
     perception_pipeline/trajectory_export.cpp
     perception_pipeline/frame_export.cpp
@@ -160,6 +161,33 @@ set_target_properties(test_identity_evaluator PROPERTIES
 # ------------------------------------
 # Test Registration and Fixtures
 # ------------------------------------
+
+add_executable(test_detection_source tests/test_detection_source.cpp)
+set_target_properties(test_detection_source PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+foreach(source_case IN ITEMS sequence ownership eof error polymorphism)
+    add_test(NAME detection_source_${source_case}
+        COMMAND $<TARGET_FILE:test_detection_source> ${source_case})
+    set_tests_properties(detection_source_${source_case} PROPERTIES
+        LABELS "regression;detection_input" TIMEOUT 30)
+endforeach()
+
+add_executable(test_text_directory_detection_source
+    tests/test_text_directory_detection_source.cpp
+    perception_pipeline/text_directory_detection_source.cpp
+    perception_pipeline/frame_loader.cpp
+)
+set_target_properties(test_text_directory_detection_source PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+foreach(source_case IN ITEMS ordering empty_frames eof invalid_filenames missing_frames
+        malformed_contents directory_errors read_failure path_stability)
+    add_test(NAME text_directory_source_${source_case}
+        COMMAND $<TARGET_FILE:test_text_directory_detection_source> ${source_case})
+    set_tests_properties(text_directory_source_${source_case} PROPERTIES
+        LABELS "regression;detection_input;text_directory_source" TIMEOUT 30)
+endforeach()
 
 add_executable(test_multi_object_tracker tests/test_multi_object_tracker.cpp)
 target_link_libraries(test_multi_object_tracker PRIVATE tracking_core)

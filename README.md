@@ -61,9 +61,10 @@ tests. Headless plots save without opening windows; `--show` opts into a GUI.
 
 `MultiObjectTracker` now owns frame-update sequencing and lifecycle state in the
 `tracking_core` CMake library. The executable handles inputs, diagnostics,
-evaluation, and artifact publication. The approved extraction is in progress:
-result types, integration, and dedicated tracker unit tests are implemented;
-final regression/benchmark and cross-platform acceptance remain next.
+evaluation, and artifact publication. The extraction is complete and closed:
+all 46 local tests and 14 benchmarks passed, tracking outputs and non-timing
+metrics matched the pre-extraction baseline, and the user confirmed passing
+Ubuntu and macOS CI jobs. See the [closure record](docs/MULTI_OBJECT_TRACKER_EXTRACTION.md).
 
 ## Version 1.0 audit status
 
@@ -82,15 +83,22 @@ false positives. Single short-run timings are not performance conclusions.
 
 - [Developer Guide](docs/DEVELOPER_GUIDE.md)
 - [Architecture](docs/PROJECT_ARCHITECTURE.md)
+- [Tracker Extraction Closure](docs/MULTI_OBJECT_TRACKER_EXTRACTION.md)
 - [Tracking Components](tracking/README.md)
 - [Perception Pipeline](perception_pipeline/README.md)
+- [Detection Input Contract and Acceptance](docs/DETECTION_INPUT.md)
 - [Evaluation Contract](docs/EVALUATION_METRICS.md)
 - [Frame and Artifact Contract](docs/PIPELINE_WORKFLOW.md)
 - [Current Benchmark Snapshot](docs/BENCHMARK_RESULTS.md)
 - [Design Decisions](docs/PROJECT_DECISIONS.md)
 - [Roadmap](docs/PROJECT_ROADMAP.md)
 
-Development follows the [roadmap](docs/PROJECT_ROADMAP.md): complete orchestration validation,
-a unified detection interface, robust association/lifecycle handling, OpenCV video,
-YOLO/ONNX inference, real-world evaluation, Linux/ROS 2 integration, and later
-CUDA/TensorRT/NVIDIA DRIVE investigation. These integrations are not implemented.
+Development follows the [roadmap](docs/PROJECT_ROADMAP.md). The unified detection
+input contract, text-directory source, and pipeline integration are implemented;
+all 60 local tests passed, and 14 benchmarks retained identical tracking outputs
+and non-timing metrics. Documentation review and CI configuration verification
+are complete; [Ubuntu/macOS acceptance](docs/DETECTION_INPUT.md) remains pending.
+Later steps are robust association/lifecycle handling, OpenCV video,
+YOLO/ONNX inference, real-world evaluation, ROS 2 integration
+on Linux, and CUDA/TensorRT/NVIDIA DRIVE investigation. Those later integrations
+are not implemented; Ubuntu and macOS CI already validate the tracker extraction.

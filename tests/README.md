@@ -15,20 +15,30 @@ ctest --test-dir build --output-on-failure
 ./build/bin/benchmark_runner
 ```
 
-The full profile contains 46 CTest entries, including 11 direct tracker cases.
-The user-confirmed Ubuntu and macOS CI passes apply to the 35-entry audit suite,
-before the orchestration extraction. No known failures are disabled or marked as
-expected failures. See [the audit record](../docs/V1_AUDIT.md) for the audit's local
-versions, CI evidence, additional checks, and validation limits.
+The full profile contains 60 CTest entries, including 11 direct tracker cases,
+five detection-source contract cases, and nine text-directory source cases;
+all 60 passed locally. The user-confirmed Ubuntu and macOS CI passes apply to the
+earlier 46-entry extraction suite. At extraction closure, all 14 benchmark
+experiments passed locally, with
+79 tracking CSVs byte-identical to the pre-extraction baseline and unchanged
+non-timing report values. Detection-input integration also passed all 60 local
+tests and all 14 benchmarks: 79 tracking CSVs were byte-identical to a fresh
+pre-integration run, with unchanged non-timing CSV/Markdown report values. See the
+[extraction closure record](../docs/MULTI_OBJECT_TRACKER_EXTRACTION.md).
+No known failures are disabled or marked as expected failures. The earlier
+[audit record](../docs/V1_AUDIT.md) retains the audit's 35-entry validation history.
+CI configuration verification for the current interface discovered all 60 tests;
+hosted acceptance remains pending. Follow the
+[acceptance steps](../docs/DETECTION_INPUT.md) for the new revision.
 
 ## Profiles
 
 | Configuration | Discovered CTest entries | Dependencies |
 | --- | ---: | --- |
 | `BUILD_TESTING=OFF` | 0 | C++ compiler, CMake, Eigen |
-| Tests on, Python unavailable | 24 | C++ compiler, CMake, Eigen; CMake warns about omissions |
-| Default tests with Python 3.10+ | 45 | Above plus Python standard library |
-| `AUTONOMY_TEST_VISUALIZATION=ON` | 46 | Above plus `requirements.txt`; missing packages fail configuration |
+| Tests on, Python unavailable | 38 | C++ compiler, CMake, Eigen; CMake warns about omissions |
+| Default tests with Python 3.10+ | 59 | Above plus Python standard library |
+| `AUTONOMY_TEST_VISUALIZATION=ON` | 60 | Above plus `requirements.txt`; missing packages fail configuration |
 
 Filter tests with `ctest --test-dir build -L baseline`, `-L regression`, or
 `-L python`, adding `--output-on-failure`. The six original component entries keep
@@ -46,8 +56,31 @@ ctest --test-dir build -L tracker --output-on-failure
 for Greedy and Hungarian, with one additional constructor-configuration case.
 Failures report the case through CTest and the failed assertion on stderr.
 
+Run all detection-input cases with:
+
+```bash
+ctest --test-dir build -L detection_input --output-on-failure
+```
+
+`test_detection_source` uses a test-only in-memory implementation, without linking
+`tracking_core` or Eigen. These cases verify interface consumption, owned frames,
+detection ordering, empty frames versus EOF, repeated EOF, propagated read errors,
+and virtual destruction. The interface documents producer validation obligations;
+`test_text_directory_detection_source` exercises the concrete adapter and existing
+frame parser, also without tracker or Eigen linkage. Use `-L text_directory_source`
+to run only its nine cases. The existing pipeline regressions now exercise the
+integrated source path, including empty-frame lifecycle, numeric ordering,
+malformed input, duplicate/missing numbers, and completion-marker invalidation.
+
 ## Coverage
 
+- Text-directory source: numeric ordering across filename widths, preserved
+  fractional coordinates and detection order, empty/whitespace-only frames,
+  persistent EOF, owned results, invalid/oversized names, duplicate and missing
+  numbers, empty/missing/non-directory inputs, and ignored unrelated files.
+  Malformed contents fail without publishing partial frames; removed files and
+  parse errors require reconstruction even after repair. Paths resolve at
+  construction, and later additions do not extend the discovered sequence.
 - Direct tracker lifecycle: birth, match, consecutive-miss reset, exact expiry
   boundary, completed histories, and cumulative prediction/miss metrics.
 - Empty tracker frames, moving-track extrapolation through repeated empty frames,

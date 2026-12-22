@@ -51,10 +51,18 @@ define Kalman/solver diagnostics on `tracking_core`, and presentation diagnostic
 on the executable. The legacy `velocitySmoothing` field is retained and remains
 unused by the Kalman workflow.
 
+Input adapters implement the
+[detection-source contract](../docs/DETECTION_INPUT.md) outside `tracking_core`.
+The pipeline now obtains frames from `TextDirectoryDetectionSource` and passes
+their numbers and ordered points to the existing tracker API. Tracker ownership,
+association policies, and fixed time-step behavior are unchanged.
+
 The class, executable integration, and permanent direct tracker tests are
 implemented. Run the direct cases with `ctest --test-dir build -L tracker --output-on-failure`;
 see the [test guide](../tests/README.md) for coverage.
-Final regression/benchmark and cross-platform acceptance remain subsequent steps.
+The extraction is closed after full local regression/benchmark comparisons and
+user-confirmed passing Ubuntu and macOS CI jobs. See the
+[closure record](../docs/MULTI_OBJECT_TRACKER_EXTRACTION.md).
 
 ## Algorithm contracts
 

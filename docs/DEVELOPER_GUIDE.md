@@ -149,3 +149,12 @@ and a real GIF. The user confirmed passing Ubuntu and macOS jobs after the
 portable-header correction, completing the Version 1.0 audit's cross-platform
 validation. See the [audit record](V1_AUDIT.md) for the evidence source and limits.
 No ROS 2 or detector integration is included in the audit.
+
+The unified detection input interface is now implemented and integrated, with
+60 passing local tests and unchanged benchmark outputs/non-timing metrics. Its
+documentation and CI configuration review are complete, but hosted acceptance
+for this revision remains pending. The workflow already discovers the new source
+tests; no workflow edit is required. Follow the
+[input contract and acceptance guide](DETECTION_INPUT.md) to complete both jobs
+and record the accepted revision. Earlier audit/extraction CI passes remain
+historical evidence for those milestones.

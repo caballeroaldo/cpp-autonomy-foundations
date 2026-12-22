@@ -5,6 +5,12 @@ This contract covers audit step 4. Tracking association algorithms and the
 
 ## Frame input and time
 
+The pipeline now consumes `DetectionFrame` values through `DetectionSource&`,
+using `TextDirectoryDetectionSource` for its existing text input. The adapter
+owns filename discovery/validation and uses `loadFrame()` for parsing. See the
+[source contract](DETECTION_INPUT.md) for ownership, EOF, and failure semantics;
+the file/time and artifact rules below remain in effect.
+
 The pipeline reads `frame_<number>.txt` files in numeric order and uses the filename
 number in histories and reports. Numbering may begin at zero or a later frame;
 subsequent numbers must be consecutive and unique. `frame_1.txt` and

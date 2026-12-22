@@ -11,6 +11,7 @@
 | `tracking/multi_object_tracker.*`, `track_state.hpp`, `frame_result.hpp` | Stateful frame processing, owned track/filter pairs, and frame results |
 | `tracking/identity_evaluator.*`, `evaluation.*` | Gated one-to-one evaluation and identity metrics |
 | `tracking/*export*`, `csv_aggregator.*`, `artifact_io.hpp` | Reports, current-run aggregation, staged file publication |
+| `perception_pipeline/detection_source.hpp`, `text_directory_detection_source.*`, `frame_loader.*` | Detection-frame contract, text-source discovery/validation, and parsing |
 | `perception_pipeline/main.cpp` | CLI/file input, tracker calls, diagnostics, evaluation, and artifact publication |
 | `benchmark_runner.cpp` | Fourteen child experiments, current-run manifest, failure status, and aggregate summaries |
 | `tools/` | Synthetic data generation and completed-experiment visualization |
@@ -27,23 +28,35 @@ frame update and returns `TrackingFrameResult`: exported states, stable-ID match
 and deletion diagnostics, and association timing. Main accumulates frame records
 and timing, handles console presentation, evaluates histories, and publishes files.
 `FrameState` and `FrameRecord` remain in `tracking/frame_result.hpp`, independent
-of the exporter. A unified detection interface remains a later roadmap step.
+of the exporter. The approved detection-input abstraction is being introduced:
+`perception_pipeline/detection_source.hpp` defines `DetectionFrame` and
+`DetectionSource`, verified by an in-memory test implementation.
+`TextDirectoryDetectionSource` implements filename discovery/validation and lazy
+parsing through the existing `loadFrame()`, with direct tests. Main constructs
+the text source and consumes owned frames through `DetectionSource&`; discovery
+and parsing are no longer part of main's frame-update loop. The
+[detection input contract](DETECTION_INPUT.md) defines ownership, EOF, errors,
+and the remaining CI acceptance steps.
 
 The extraction's result types, integration, and dedicated direct tracker unit
 tests are implemented. The tests link `tracking_core` and cover lifecycle,
 empty frames, stable IDs, reset, and validation under both association methods.
-Final regression/benchmark and cross-platform acceptance remain subsequent steps.
+The extraction is closed following 46 passing local tests, 14 successful benchmark
+experiments with unchanged tracking outputs and non-timing metrics, and
+user-confirmed passing Ubuntu and macOS CI jobs. See the
+[closure record](MULTI_OBJECT_TRACKER_EXTRACTION.md).
 
 ## Data flow
 
 ```text
-Scenario generator -> numbered detection files and ground-truth CSV
-                   -> frame loading -> Kalman prediction -> association
-                   -> correction / births / missed-frame aging / deletion
-                   -> observation histories and exported frame states
-                   -> independent evaluation -> per-experiment reports
-                   -> successful-report manifest -> aggregate CSV and Markdown
-                   -> trajectory plots / state plots / GIF
+Numbered detection files -> TextDirectoryDetectionSource -> DetectionFrame
+                        -> main -> MultiObjectTracker -> histories/frame states
+Ground-truth CSV + observation histories -> independent evaluation
+Evaluation + tracker metrics -> per-experiment reports
+Histories/frame states -> trajectory/frame CSVs
+Completed experiment reports -> successful-report manifest
+                             -> aggregate CSV and Markdown
+Completed experiments -> trajectory plots / state plots / GIF
 ```
 
 Predicted states are exported for debugging but do not enter observation histories.
@@ -77,5 +90,9 @@ between runs. The ten-frame scenarios do not establish large-scale or real-world
 performance. Tracker Hungarian currently lacks the Greedy distance gate, so their
 comparison includes that policy difference.
 
-[Current development](PROJECT_ROADMAP.md) is completing and validating orchestration extraction.
+[Current development](PROJECT_ROADMAP.md) is the unified detection input interface;
+its contract, text-directory source, and pipeline integration are implemented.
+All 60 local tests and 14 benchmarks passed with unchanged tracking outputs and
+non-timing metrics. Documentation review and CI configuration verification are
+complete; hosted Ubuntu/macOS acceptance remains pending.
 OpenCV, YOLO/ONNX, ROS 2, CUDA, TensorRT, and NVIDIA DRIVE are not integrated.

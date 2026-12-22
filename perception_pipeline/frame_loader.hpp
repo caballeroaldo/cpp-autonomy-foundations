@@ -3,7 +3,7 @@
 
 #include <string>
 #include <vector>
-#include "../tracking/tracker.hpp"
+#include "../tracking/types.hpp"
 
 // Empty/whitespace-only files are valid; unreadable or malformed files throw.
 std::vector<Point> loadFrame(const std::string& filename);

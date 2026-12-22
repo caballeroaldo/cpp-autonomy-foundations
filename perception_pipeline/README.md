@@ -28,6 +28,40 @@ frames and `ground_truth_tracks.csv`. Other input directories must satisfy the
 [frame contract](../docs/PIPELINE_WORKFLOW.md): consecutive numeric frame names,
 finite coordinate pairs, and explicit empty files for frames with no detections.
 
+The approved detection-input abstraction is implemented and integrated; hosted
+CI acceptance remains pending.
+`detection_source.hpp` defines an owned `DetectionFrame` (frame number and ordered
+points) and the abstract `DetectionSource::next()` API. An empty frame is a valid
+tick, `std::nullopt` means persistent end of sequence, and read errors throw.
+Implementations must validate nonnegative/consecutive frame numbers and finite
+coordinates before publishing a frame, using one consistent 2D coordinate system.
+The contract is tested with an in-memory source. `TextDirectoryDetectionSource`
+implements it using the existing `loadFrame()` parser and has direct tests. Main
+constructs the text source and consumes frames through `DetectionSource&`, passing
+each frame number and detection vector to `MultiObjectTracker::processFrame()`.
+Filename discovery and the old file loop have been removed from main; CLI
+arguments, ground-truth loading, evaluation, and artifact publication are unchanged.
+
+The adapter validates and snapshots filenames at construction, resolves their
+paths independently of later working-directory changes, and reads contents on
+demand. It preserves the existing filename rules: regular `frame_<digits>.txt`
+files in numeric order, arbitrary nonnegative starting numbers, and rejection of
+gaps, duplicate numbers, and malformed frame-prefixed `.txt` names. Unrelated
+files and directory entries are ignored; a directory with no frame files fails.
+Empty frame files remain valid. EOF persists after the last discovered frame;
+files added later do not extend the sequence. Read/parse errors retain file/line
+diagnostics and invalidate the source; reconstruct after correcting the input.
+Ground truth and evaluation remain outside the adapter.
+
+The integration passed all 60 local tests and all 14 benchmark experiments.
+Compared with a fresh pre-integration run, all 65 track-history and 14 frame-state
+CSVs were byte-identical, and all non-timing CSV/Markdown report values matched.
+Association runtime measurements were excluded from the report comparison.
+Frame headers are printed after a complete frame is read; a malformed frame now
+fails before its header, with the source's diagnostic and no completion marker.
+The [input contract and acceptance guide](../docs/DETECTION_INPUT.md) records
+ownership, source usage, validation evidence, and the remaining Ubuntu/macOS checks.
+
 Each existing track predicts once per frame. Matching corrects the filter;
 unmatched detections create tracks and unmatched tracks age toward deletion.
 Prediction-only states are exported for visualization without entering observation

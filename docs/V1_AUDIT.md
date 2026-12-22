@@ -114,5 +114,8 @@ No additional development is required to close this agreed audit scope.
   unavailable local daemon no longer blocks audit closure. The hosted result does
   not establish compatibility with every Linux distribution or compiler version.
 
-The next architectural task is reusable tracking-orchestration extraction, followed
-by the agreed detection-input and robustness work. Those changes have not begun.
+At audit closure, the next architectural task was reusable tracking-orchestration
+extraction, followed by the agreed detection-input and robustness work.
+The extraction has since been completed and closed; see its separate
+[closure record](MULTI_OBJECT_TRACKER_EXTRACTION.md) and the
+[current roadmap](PROJECT_ROADMAP.md).

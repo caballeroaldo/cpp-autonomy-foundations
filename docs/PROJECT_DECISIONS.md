@@ -16,8 +16,10 @@ Post-audit extraction: `MultiObjectTracker` now owns filter sequencing, IDs,
 metrics, and lifecycle state. The `tracking_core` static target contains the
 orchestrator and its tracking dependencies; the pipeline and relevant tests link
 it. File input, evaluation, reporting, and presentation remain outside the class.
-Direct tracker tests and final cross-platform acceptance are the next milestone
-steps. See the [architecture](PROJECT_ARCHITECTURE.md).
+Direct tracker tests, local regression/benchmark comparisons, and cross-platform
+acceptance are complete. The extraction is closed; see the
+[closure record](MULTI_OBJECT_TRACKER_EXTRACTION.md) and
+[architecture](PROJECT_ARCHITECTURE.md).
 
 ## Motivation
 
@@ -267,6 +269,28 @@ Understanding the algorithms and architectural decisions is considered more valu
 - Stronger algorithmic understanding
 - Improved software architecture experience
 - Greater flexibility for future experimentation
+
+---
+
+# AD-011 — Detection Sources Independent of Tracking
+
+## Decision
+
+Represent tracker input as an owned `DetectionFrame` and expose sequential reads
+through `DetectionSource::next()`. The text-directory source owns filename
+discovery/validation and delegates parsing to `loadFrame()`. Main consumes the
+interface, while ground truth, evaluation, and artifact publication remain outside
+the source. The tracker continues accepting frame numbers and ordered points.
+
+## Motivation
+
+Separating input production from tracking permits direct source tests and future
+adapters without changing the tracking update loop. Owned frames avoid borrowing
+source buffers; an empty frame, EOF, and an exception have separate meanings.
+Bounding boxes, detector metadata, and variable time steps remain later work.
+
+Implementation and local validation are complete; hosted acceptance is pending.
+See the [contract and acceptance guide](DETECTION_INPUT.md).
 
 ---
 

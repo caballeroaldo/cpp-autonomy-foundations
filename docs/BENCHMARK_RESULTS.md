@@ -8,6 +8,13 @@ completed all 14 experiments. The user subsequently confirmed passing Ubuntu and
 macOS CI jobs. The numeric table below remains the recorded local snapshot; it
 does not claim to reproduce hosted-runner toolchain versions or timings.
 
+The subsequent `MultiObjectTracker` extraction is also closed. Its local
+regression run completed all 14 experiments with 79 tracking CSVs byte-identical
+to the pre-extraction baseline and unchanged non-timing CSV/Markdown values.
+The user confirmed passing Ubuntu and macOS CI jobs for that extraction. See the
+[closure record](MULTI_OBJECT_TRACKER_EXTRACTION.md); the audit snapshot below
+remains historical.
+
 | Dataset | Method | ID switches | Fragments | Continuity (frames) | Preservation (%) | Missed associations |
 | --- | --- | --- | --- | --- | --- | --- |
 | acceleration_demo | Greedy | 0 | 0 | 10 | 100 | 0 |
