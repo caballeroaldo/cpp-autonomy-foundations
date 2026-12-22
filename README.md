@@ -66,11 +66,10 @@ architectural task, pending approval.
 
 ## Version 1.0 audit status
 
-The five audit repair steps are implemented. Local validation passes all 35 CTest
-entries with plotting enabled and completes all 14 benchmark experiments. The
-validation platform is macOS ARM64 with AppleClang; Linux execution remains
-unverified locally. A Linux/macOS CI workflow is provided for validation when the
-changes are pushed. See the [audit record](docs/V1_AUDIT.md) for evidence and limits.
+The Version 1.0 audit is closed. All five repair steps are complete. Local
+validation passes all 35 CTest entries and all 14 benchmark experiments, and the
+user confirmed passing Ubuntu and macOS CI jobs after the portable-header fix.
+See the [audit record](docs/V1_AUDIT.md) for evidence, validation scope, and limits.
 
 Greedy association applies a distance gate; tracker Hungarian association currently
 does not. Evaluation uses its own one-to-one distance-gated matching. The four

@@ -145,6 +145,7 @@ and document changed semantics. Debug macros remain `HUNGARIAN_DEBUG`,
 
 The [CI workflow](../.github/workflows/ci.yml) configures Linux and macOS jobs using
 fresh builds, Python dependencies, the complete test suite, all 14 experiments,
-and a real GIF. Creating the workflow does not establish that its remote jobs
-passed. Linux execution was unavailable in this audit session; the Docker daemon
-was not running. No ROS 2 or detector integration is included in the audit.
+and a real GIF. The user confirmed passing Ubuntu and macOS jobs after the
+portable-header correction, completing the Version 1.0 audit's cross-platform
+validation. See the [audit record](V1_AUDIT.md) for the evidence source and limits.
+No ROS 2 or detector integration is included in the audit.

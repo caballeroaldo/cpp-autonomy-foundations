@@ -4,7 +4,9 @@ This snapshot uses evaluation semantics v2 after all five audit repair steps.
 Environment: macOS ARM64, AppleClang 17.0.0, CMake 4.4.3, Eigen 5.0.1, Release
 build. All seven ten-frame datasets completed under both association methods.
 An alternate local Release build with Eigen 3.4.0 and Ninja Multi-Config also
-completed all 14 experiments. Linux CI execution is still pending.
+completed all 14 experiments. The user subsequently confirmed passing Ubuntu and
+macOS CI jobs. The numeric table below remains the recorded local snapshot; it
+does not claim to reproduce hosted-runner toolchain versions or timings.
 
 | Dataset | Method | ID switches | Fragments | Continuity (frames) | Preservation (%) | Missed associations |
 | --- | --- | --- | --- | --- | --- | --- |

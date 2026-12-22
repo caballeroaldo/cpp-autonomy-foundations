@@ -1,10 +1,13 @@
 # Version 1.0 Repository Audit — Repair and Validation Record
 
-The five agreed audit repair steps are implemented. All registered full-profile
-checks pass in the local macOS environment. The first Linux CI attempt failed at
-compilation because `association.cpp` used `std::numeric_limits` without directly
-including `<limits>`. That include is now explicit; `hungarian.cpp` also directly
-includes `<utility>` for `std::move`. A successful Linux CI rerun is still required.
+**Status: Closed — 2026-12-22 (UTC).**
+
+The five agreed audit repair steps are implemented. Local full-profile validation
+passes, and the user confirmed that both the Ubuntu and macOS GitHub Actions jobs
+passed after the portable-header correction. The agreed Version 1.0 audit scope
+has no remaining open repair or validation items. The limits below describe the
+validated scope and future development, not audit blockers.
+
 No camera ingestion, detector inference, ROS 2, CUDA, TensorRT, or DRIVE integration
 was added by this audit.
 
@@ -18,7 +21,7 @@ was added by this audit.
 | 4. Frames, freshness, and failures | Empty-frame prediction/aging, numeric frame validation, explicit exported states, completion markers, staged writes, and current-run benchmark manifests |
 | 5. Portability, Python, and documentation | Imported Eigen target, external build outputs, configurable runner paths, removal of eleven tracked Mach-O executables, dependency setup, corrected generator bounds, headless plots/GIFs, and updated documentation |
 
-## Validation environment
+## Local validation environment
 
 | Item | Version/profile |
 | --- | --- |
@@ -42,6 +45,8 @@ has been validated.
 
 | Check | Result |
 | --- | --- |
+| Ubuntu GitHub Actions job | Passed (user-confirmed) |
+| macOS GitHub Actions job | Passed (user-confirmed) |
 | Fresh external Release configure/build | Passed |
 | Full CTest profile with visualization enabled | 35/35 passed |
 | Alternate Eigen 3.4.0 / multi-config full profile | 35/35 passed |
@@ -63,6 +68,24 @@ entry, and one headless image/GIF integration entry. Hungarian validation includ
 588 seeded cases checked against exhaustive optima. Evaluation adds 96 gated
 matching and 100 sequence identity cases checked against separate exhaustive
 oracles. No tests are disabled or marked as expected failures.
+
+## CI evidence and closure
+
+Code revision at closure: `2dd422a` (`Fix portable standard-library includes`).
+The first Ubuntu attempt exposed a missing direct `<limits>` include for
+`std::numeric_limits` in `association.cpp`. The correction added that header and
+an explicit `<utility>` include for `std::move` in `hungarian.cpp`. The subsequent
+Ubuntu and macOS jobs passed, as confirmed by the user.
+
+The workflow enables the full visualization test profile and runs a Release build,
+all 35 CTest entries, all 14 benchmark experiments, real GIF generation, and a
+source-tree integrity check. It configures Python 3.12 on the hosted runners.
+CI pass status is recorded from the user's confirmation; run URLs and exact
+hosted compiler/package versions were not supplied. The version table above
+continues to describe local validation only.
+
+All five repair steps and the required cross-platform CI validation are complete.
+No additional development is required to close this agreed audit scope.
 
 ## Meaning and remaining limits
 
@@ -87,10 +110,9 @@ oracles. No tests are disabled or marked as expected failures.
   be interpreted as a complete current run. Shared output directories are serialized.
 - GUI display, Windows execution, ROS 2, and real-camera workflows were not tested.
   The runner currently uses a POSIX shell launcher.
-- Linux could not be exercised locally because Docker's daemon was unavailable.
-  The first remote Linux build exposed the missing `<limits>` include described
-  above. This portability fix is validated locally; the remote rerun remains
-  pending. Do not claim Linux validation until the full Ubuntu job passes.
+- Linux validation was completed through the passing Ubuntu CI job. Docker's
+  unavailable local daemon no longer blocks audit closure. The hosted result does
+  not establish compatibility with every Linux distribution or compiler version.
 
 The next architectural task is reusable tracking-orchestration extraction, followed
 by the agreed detection-input and robustness work. Those changes have not begun.

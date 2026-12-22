@@ -15,9 +15,10 @@ ctest --test-dir build --output-on-failure
 ./build/bin/benchmark_runner
 ```
 
-All 35 CTest entries pass in the audited macOS environment. No known failures are
+All 35 CTest entries pass locally, and the user confirmed passing full-profile
+Ubuntu and macOS CI jobs after the portable-header fix. No known failures are
 disabled or marked as expected failures. See [the audit record](../docs/V1_AUDIT.md)
-for versions, additional checks, and pending platform validation.
+for local versions, CI evidence, additional checks, and validation limits.
 
 ## Profiles
 
