@@ -1,6 +1,8 @@
 #include "association.hpp"
 #include "tracker.hpp"
 
+#include <limits>
+
 Association findBestAssociation(Node* kdTree, const Point& detection, const std::vector<bool>& trackUsed) {
     Association result;
     result.trackIndex = -1;
