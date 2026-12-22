@@ -8,16 +8,30 @@
 | `tracking/association.*`, `hungarian.*` | Greedy association and minimum-cost assignment |
 | `tracking/kalman_filter.*` | Eigen-based constant-velocity prediction/correction |
 | `tracking/tracker.*`, `types.hpp`, `config.hpp` | Track data, observation helpers, and configuration |
+| `tracking/multi_object_tracker.*`, `track_state.hpp`, `frame_result.hpp` | Stateful frame processing, owned track/filter pairs, and frame results |
 | `tracking/identity_evaluator.*`, `evaluation.*` | Gated one-to-one evaluation and identity metrics |
 | `tracking/*export*`, `csv_aggregator.*`, `artifact_io.hpp` | Reports, current-run aggregation, staged file publication |
-| `perception_pipeline/main.cpp` | Frame iteration, filter sequencing, matching, births, aging, deletion, and experiment execution |
+| `perception_pipeline/main.cpp` | CLI/file input, tracker calls, diagnostics, evaluation, and artifact publication |
 | `benchmark_runner.cpp` | Fourteen child experiments, current-run manifest, failure status, and aggregate summaries |
 | `tools/` | Synthetic data generation and completed-experiment visualization |
 
-The tracking directory is a collection of reusable components, not a separately
-built library. CMake currently compiles source lists into each executable. Main
-still holds `ActiveTrack` and the tracking loop. Extracting that orchestration and
-adding a unified detection interface are future tasks, not completed architecture.
+`tracking_core` is a static CMake library containing `MultiObjectTracker` and the
+existing association, Kalman-filter, KD-tree, and track-helper implementations.
+The pipeline and relevant existing tests link that same core. Eigen and the C++17
+requirement propagate to consumers through the target's public interface.
+Evaluation and reporting sources remain in their current executable targets.
+
+`MultiObjectTracker` owns the `TrackState` collection, completed histories, IDs,
+configuration, frame order, and tracker metrics. `processFrame()` performs one
+frame update and returns `TrackingFrameResult`: exported states, stable-ID match
+and deletion diagnostics, and association timing. Main accumulates frame records
+and timing, handles console presentation, evaluates histories, and publishes files.
+`FrameState` and `FrameRecord` remain in `tracking/frame_result.hpp`, independent
+of the exporter. A unified detection interface remains a later roadmap step.
+
+The extraction's result types and integration are implemented. Dedicated direct
+tracker unit tests and the final cross-platform acceptance pass remain subsequent
+steps of this milestone; they have not been performed as part of step 2.
 
 ## Data flow
 
@@ -62,5 +76,5 @@ between runs. The ten-frame scenarios do not establish large-scale or real-world
 performance. Tracker Hungarian currently lacks the Greedy distance gate, so their
 comparison includes that policy difference.
 
-[Future development](PROJECT_ROADMAP.md) starts with orchestration extraction.
+[Current development](PROJECT_ROADMAP.md) is completing and validating orchestration extraction.
 OpenCV, YOLO/ONNX, ROS 2, CUDA, TensorRT, and NVIDIA DRIVE are not integrated.

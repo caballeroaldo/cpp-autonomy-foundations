@@ -59,10 +59,11 @@ tests. Headless plots save without opening windows; `--show` opts into a GUI.
 | `build/` | Ignored build products and current generated results |
 | `output/`, `perception_pipeline/output/` | Tracked historical artifacts; not current validation results |
 
-Reusable components currently compile into executables. There is no standalone
-tracking library target, and `perception_pipeline/main.cpp` still owns the filter
-update loop and lifecycle orchestration. Extracting that workflow is the next
-architectural task, pending approval.
+`MultiObjectTracker` now owns frame-update sequencing and lifecycle state in the
+`tracking_core` CMake library. The executable handles inputs, diagnostics,
+evaluation, and artifact publication. The approved extraction is in progress:
+result types and integration are implemented; dedicated tracker unit tests and
+final cross-platform acceptance are the next steps.
 
 ## Version 1.0 audit status
 
@@ -88,7 +89,7 @@ false positives. Single short-run timings are not performance conclusions.
 - [Design Decisions](docs/PROJECT_DECISIONS.md)
 - [Roadmap](docs/PROJECT_ROADMAP.md)
 
-Future work follows the [roadmap](docs/PROJECT_ROADMAP.md): reusable orchestration,
+Development follows the [roadmap](docs/PROJECT_ROADMAP.md): complete orchestration validation,
 a unified detection interface, robust association/lifecycle handling, OpenCV video,
 YOLO/ONNX inference, real-world evaluation, Linux/ROS 2 integration, and later
 CUDA/TensorRT/NVIDIA DRIVE investigation. These integrations are not implemented.

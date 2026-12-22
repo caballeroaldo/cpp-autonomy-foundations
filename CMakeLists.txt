@@ -33,11 +33,6 @@ set(PERCEPTION_PIPELINE_SOURCES
     perception_pipeline/trajectory_export.cpp
     perception_pipeline/frame_export.cpp
 
-    tracking/kdtree.cpp
-    tracking/tracker.cpp
-    tracking/kalman_filter.cpp
-    tracking/association.cpp
-    tracking/hungarian.cpp
     tracking/metrics.cpp
     tracking/ground_truth_reader.cpp
     tracking/identity_evaluator.cpp
@@ -49,6 +44,23 @@ set(PERCEPTION_PIPELINE_SOURCES
 )
 
 # ------------------------------------
+# Reusable Tracking Core
+# ------------------------------------
+
+find_package(Eigen3 REQUIRED NO_MODULE)
+add_library(tracking_core STATIC
+    tracking/multi_object_tracker.cpp
+    tracking/kdtree.cpp
+    tracking/tracker.cpp
+    tracking/kalman_filter.cpp
+    tracking/association.cpp
+    tracking/hungarian.cpp
+)
+target_include_directories(tracking_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/tracking)
+target_compile_features(tracking_core PUBLIC cxx_std_17)
+target_link_libraries(tracking_core PUBLIC Eigen3::Eigen)
+
+# ------------------------------------
 # Production Executables
 # ------------------------------------
 
@@ -56,8 +68,7 @@ add_executable(perception_pipeline
     ${PERCEPTION_PIPELINE_SOURCES}
 )
 
-find_package(Eigen3 REQUIRED NO_MODULE)
-target_link_libraries(perception_pipeline PRIVATE Eigen3::Eigen)
+target_link_libraries(perception_pipeline PRIVATE tracking_core)
 
 
 
@@ -85,11 +96,9 @@ if(BUILD_TESTING)
 
 add_executable(test_hungarian
     tests/test_hungarian.cpp
-    tracking/hungarian.cpp
-    tracking/association.cpp
-    tracking/kdtree.cpp
-    tracking/tracker.cpp
 )
+
+target_link_libraries(test_hungarian PRIVATE tracking_core)
 
 set_target_properties(test_hungarian PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
@@ -97,9 +106,9 @@ set_target_properties(test_hungarian PROPERTIES
 
 add_executable(test_cost_matrix
     tests/test_cost_matrix.cpp
-    tracking/hungarian.cpp
-    tracking/kdtree.cpp
 )
+
+target_link_libraries(test_cost_matrix PRIVATE tracking_core)
 
 set_target_properties(test_cost_matrix PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
@@ -119,9 +128,9 @@ add_executable(test_evaluation
     tracking/evaluation.cpp
     tracking/identity_evaluator.cpp
     tracking/ground_truth_reader.cpp
-    tracking/hungarian.cpp
-    tracking/kdtree.cpp
 )
+
+target_link_libraries(test_evaluation PRIVATE tracking_core)
 
 set_target_properties(test_evaluation PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
@@ -139,11 +148,10 @@ set_target_properties(test_ground_truth_reader PROPERTIES
 add_executable(test_identity_evaluator
     tests/test_identity_evaluator.cpp
     tracking/ground_truth_reader.cpp
-    tracking/tracker.cpp
     tracking/identity_evaluator.cpp
-    tracking/kdtree.cpp
-    tracking/hungarian.cpp
 )
+
+target_link_libraries(test_identity_evaluator PRIVATE tracking_core)
 
 set_target_properties(test_identity_evaluator PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
@@ -168,11 +176,11 @@ endforeach()
 
 add_executable(test_tracking_regressions
     tests/test_tracking_regressions.cpp
-    tracking/hungarian.cpp
-    tracking/kdtree.cpp
     tracking/identity_evaluator.cpp
     tracking/evaluation.cpp
 )
+target_link_libraries(test_tracking_regressions PRIVATE tracking_core)
+
 set_target_properties(test_tracking_regressions PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
 )
@@ -181,9 +189,9 @@ add_executable(test_evaluation_semantics
     tests/test_evaluation_semantics.cpp
     tracking/identity_evaluator.cpp
     tracking/evaluation.cpp
-    tracking/hungarian.cpp
-    tracking/kdtree.cpp
 )
+target_link_libraries(test_evaluation_semantics PRIVATE tracking_core)
+
 set_target_properties(test_evaluation_semantics PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
 )

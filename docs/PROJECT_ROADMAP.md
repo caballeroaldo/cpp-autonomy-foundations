@@ -6,7 +6,11 @@ build configuration, and Python tools. The audit is closed following local
 validation and user-confirmed passing Ubuntu and macOS CI jobs. The
 [audit record](V1_AUDIT.md) documents the evidence and remaining scope limits.
 
-The next development sequence is:
+The orchestration extraction is in progress: shared result types, the
+`MultiObjectTracker` implementation, and pipeline integration are implemented.
+Dedicated direct unit tests and final regression/CI acceptance remain next.
+
+The development sequence is:
 
 1. Extract reusable tracking orchestration from the perception executable where needed.
 2. Define a unified detection input interface.
@@ -17,7 +21,7 @@ The next development sequence is:
 7. Validate the Linux robotics workflow and introduce ROS 2.
 8. Investigate CUDA, TensorRT, and NVIDIA DRIVE technologies.
 
-Steps after the audit are planned, not implemented. Constant-acceleration models,
+Later roadmap items remain planned. Constant-acceleration models,
 adaptive noise, sensor fusion, and multi-camera tracking remain optional research
 directions; they do not precede the agreed sequence by default.
 

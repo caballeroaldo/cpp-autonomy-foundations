@@ -1,8 +1,9 @@
 # Perception Pipeline
 
 The executable processes numbered text detections, maintains tracks, evaluates
-against ground truth, and exports one experiment. It currently implements the
-tracking orchestration loop using reusable functions from `tracking/`.
+against ground truth, and exports one experiment. It delegates each frame update
+to `MultiObjectTracker` from `tracking_core`; file input, evaluation, diagnostics,
+and artifact publication remain in the executable.
 
 ## Run
 

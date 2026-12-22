@@ -12,15 +12,18 @@ Rather than documenting implementation details, this document explains the reaso
 
 Keep reusable association, estimation, evaluation, and reporting functions in `tracking/`.
 
-Status after the audit: source components are reusable, but CMake still compiles
-them into executable targets. `perception_pipeline/main.cpp` owns filter sequencing
-and lifecycle orchestration. Extracting a reusable tracker is a future step.
+Post-audit extraction: `MultiObjectTracker` now owns filter sequencing, IDs,
+metrics, and lifecycle state. The `tracking_core` static target contains the
+orchestrator and its tracking dependencies; the pipeline and relevant tests link
+it. File input, evaluation, reporting, and presentation remain outside the class.
+Direct tracker tests and final cross-platform acceptance are the next milestone
+steps. See the [architecture](PROJECT_ARCHITECTURE.md).
 
 ## Motivation
 
 The perception pipeline should orchestrate tracking rather than implement tracking algorithms.
 
-Separating reusable components supports testing and future orchestration extraction.
+Separating reusable components supports direct testing and clear ownership of tracking state.
 
 ## Benefits
 

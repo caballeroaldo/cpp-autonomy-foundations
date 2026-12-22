@@ -4,23 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "../tracking/types.hpp"
-
-enum class FrameState { Created, Matched, Predicted };
-
-struct FrameRecord{
-    int frameNumber;
-
-    int trackId;
-
-    Point predictedPosition;
-    Point position;
-    Point velocity;
-
-    // Zero is a placeholder unless state == Matched.
-    double predictionError;
-    FrameState state = FrameState::Matched;
-};
+#include "../tracking/frame_result.hpp"
 
 void exportFrameData(
     const std::vector<FrameRecord>& frameRecords,

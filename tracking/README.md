@@ -1,13 +1,13 @@
 # Tracking Components
 
-This directory contains reusable C++ data structures, association algorithms,
-state estimation, evaluation, and reporting functions. These sources currently
-compile directly into executables; there is no standalone CMake tracking library
-target. `perception_pipeline/main.cpp` owns tracking orchestration and lifecycle
-sequencing. See the [architecture](../docs/PROJECT_ARCHITECTURE.md).
+This directory contains C++ tracking, evaluation, and reporting components.
+`tracking_core` builds `MultiObjectTracker`, association, state estimation, KD-tree,
+and track helpers as one static library. Evaluation and reporting sources remain
+in executable targets. See the [architecture](../docs/PROJECT_ARCHITECTURE.md).
 
 | Files | Role |
 | --- | --- |
+| `multi_object_tracker.*`, `track_state.hpp`, `frame_result.hpp` | Frame orchestration, owned filter state, and frame results |
 | `types.hpp`, `config.hpp`, `tracker.*` | Points, tracks, observations, configuration, and helpers |
 | `kdtree.*`, `association.*` | KD-tree search and distance-gated Greedy assignment |
 | `hungarian.*` | Minimum-cost assignment with padded matrices and safe empty inputs |
@@ -15,6 +15,45 @@ sequencing. See the [architecture](../docs/PROJECT_ARCHITECTURE.md).
 | `identity_evaluator.*`, `evaluation.*` | Same-frame evaluation and sequence identity metrics |
 | `metrics.*` | Tracker counters and prediction-error summaries |
 | `*export*`, `csv_aggregator.*`, `artifact_io.hpp` | Structured reports and staged publication |
+
+## Tracker API
+
+Link `tracking_core` and include `multi_object_tracker.hpp`. The target supplies
+its public include path, Eigen dependency, and C++17 requirement.
+
+```cpp
+TrackerConfig config;
+config.associationMethod = AssociationMethod::Greedy;
+MultiObjectTracker tracker(config);
+auto first = tracker.processFrame(0, {{10.0, 20.0}});
+auto second = tracker.processFrame(1, {}); // Predict and age the existing track.
+auto histories = tracker.allTracks();
+```
+
+Configuration is copied on construction. Each call advances one unit of time;
+frame numbers must be nonnegative and consecutive after the first call. Empty
+input is a valid frame. Prediction-only records never enter observation histories.
+`TrackingFrameResult` contains frame records, stable track IDs paired with input
+detection indices, deleted IDs, and per-call association timing. Histories and
+filters are not copied into every frame result. The existing CSV schema is unchanged.
+
+`metrics()` returns a const view of cumulative counters; `activeTrackCount()`
+returns the current count. `activeTrackSnapshot()` and `allTracks()` copy histories
+only when called. The latter preserves completed/deletion order before active
+tracks. `reset()` retains configuration while clearing all sequence state and
+restarting IDs. Invalid configuration, frame order, or nonfinite detections are
+rejected before mutation. If processing itself throws, state queries and further
+processing require reset or reconstruction; there is no full-history rollback.
+
+The orchestrator performs no operational console or filesystem I/O. Main prints
+diagnostics from its results. Existing algorithm debug macros may still print;
+define Kalman/solver diagnostics on `tracking_core`, and presentation diagnostics
+on the executable. The legacy `velocitySmoothing` field is retained and remains
+unused by the Kalman workflow.
+
+The class and executable integration are implemented. Permanent direct tracker
+unit tests are the next approved milestone step; current validation uses the
+existing regression suite, benchmark comparisons, and a temporary consumer smoke.
 
 ## Algorithm contracts
 
