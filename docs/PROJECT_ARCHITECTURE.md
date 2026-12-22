@@ -12,6 +12,8 @@
 | `tracking/identity_evaluator.*`, `evaluation.*` | Gated one-to-one evaluation and identity metrics |
 | `tracking/*export*`, `csv_aggregator.*`, `artifact_io.hpp` | Reports, current-run aggregation, staged file publication |
 | `perception_pipeline/detection_source.hpp`, `text_directory_detection_source.*`, `frame_loader.*` | Detection-frame contract, text-source discovery/validation, and parsing |
+| `perception_pipeline/video_frame_source.hpp` | Optional image-frame/source contract, separate from detections |
+| `perception_pipeline/opencv_video_source.*`, `video_ingestion.cpp` | Optional local-video decoding and headless manifest/report publication |
 | `perception_pipeline/main.cpp` | CLI/file input, tracker calls, diagnostics, evaluation, and artifact publication |
 | `benchmark_runner.cpp` | Fourteen child experiments, current-run manifest, failure status, and aggregate summaries |
 | `tools/` | Synthetic data generation and completed-experiment visualization |
@@ -57,6 +59,10 @@ Histories/frame states -> trajectory/frame CSVs
 Completed experiment reports -> successful-report manifest
                              -> aggregate CSV and Markdown
 Completed experiments -> trajectory plots / state plots / GIF
+
+Local video -> OpenCvVideoSource -> VideoFrame -> video_ingestion
+                                             -> frame_manifest.csv
+                                             -> ingestion_report.md (published last)
 ```
 
 Predicted states are exported for debugging but do not enter observation histories.
@@ -108,5 +114,18 @@ The fresh local run passed all 91 tests and 14 benchmarks. Benchmark/documentati
 review and CI configuration verification are complete, and the user confirmed
 passing Ubuntu and macOS CI jobs for robustness. The milestone is closed; see the
 [metric review and closure record](TRACKING_ROBUSTNESS_VALIDATION.md). The next
-roadmap step is inspection and design for OpenCV video ingestion.
-OpenCV, YOLO/ONNX, ROS 2, CUDA, TensorRT, and NVIDIA DRIVE are not integrated.
+roadmap step is OpenCV video ingestion, whose design is approved.
+Optional OpenCV setup, the video-frame contract, local-file `OpenCvVideoSource`,
+and headless `video_ingestion` manifest/report executable are implemented.
+`video_input` is a static library supplying OpenCV `core`/`videoio` and C++17
+only to consumers that link it. It is created only
+with `AUTONOMY_ENABLE_VIDEO=ON`; existing tracking targets retain their dependencies.
+The video executable reuses the header-only staged artifact writer without
+linking tracking/Eigen. It streams manifest rows and publishes the report last;
+the report records decoder stop rather than claiming verified clean EOF.
+Fresh OFF/ON builds passed 91/117 tests and 14 benchmarks each, preserving all
+tracking outputs and non-timing metrics. CI now covers both option values on
+Ubuntu/macOS; hosted acceptance is pending. See the
+[validation record](VIDEO_INGESTION_VALIDATION.md) and
+[video ingestion](VIDEO_INGESTION.md). YOLO/ONNX, ROS 2, CUDA, TensorRT, and
+NVIDIA DRIVE are not integrated.

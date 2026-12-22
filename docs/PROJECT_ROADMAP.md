@@ -40,15 +40,24 @@ completing cross-platform acceptance. The
 changes and the evidence. See [tracking robustness](TRACKING_ROBUSTNESS.md) for
 the implemented contracts.
 
-Next is to inspect and propose OpenCV video ingestion. Its design and
-implementation have not begun.
+The OpenCV video-ingestion design is approved. Steps 1 through 3 implement the optional
+`video_input` library, `VideoFrame`/`VideoFrameSource`, and local-file
+`OpenCvVideoSource`, plus headless `video_ingestion` and manifest/report artifacts.
+Local macOS validation passed 91/91 tests with video disabled and 117/117 enabled
+against OpenCV 4.13.0, including seven in-memory contract cases, nine decoder cases,
+and ten CLI/artifact regressions. Step 4's fresh builds passed those full profiles
+and all 14 benchmarks per build. All 74 tracking CSVs and all non-timing CSV/Markdown
+report values matched the accepted pre-video baseline. Documentation review and
+CI configuration update are complete; four hosted Ubuntu/macOS jobs covering
+video OFF/ON remain pending. See the [video ingestion guide](VIDEO_INGESTION.md)
+and [validation/acceptance record](VIDEO_INGESTION_VALIDATION.md).
 
 The development sequence is:
 
 1. Extract reusable tracking orchestration from the perception executable — complete.
 2. Define a unified detection input interface — complete.
 3. Improve tracking robustness through gating, track confirmation, and lifecycle management — complete.
-4. Integrate OpenCV video ingestion — next.
+4. Integrate OpenCV video ingestion — locally validated; hosted Ubuntu/macOS OFF/ON acceptance pending.
 5. Integrate a pretrained YOLO detector using ONNX.
 6. Extend evaluation to annotated real-world driving datasets.
 7. Validate the Linux robotics workflow and introduce ROS 2.

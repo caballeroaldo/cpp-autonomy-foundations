@@ -98,6 +98,10 @@ an acceptance criterion for these intentional policy changes.
 
 ## CI verification and completed acceptance
 
+This section records the workflow at robustness closure. The later video
+milestone expands its matrix; see [video acceptance](VIDEO_INGESTION_VALIDATION.md)
+for current CI coverage and pending results.
+
 The [workflow](../.github/workflows/ci.yml) remains suitable without edits:
 `ubuntu-latest` and `macos-latest`, platform compiler/Eigen dependencies, Python
 3.12, plotting dependencies, Release builds, all tests, all benchmarks, real GIF
@@ -125,6 +129,8 @@ passes complete the outstanding acceptance condition; the saved-baseline and
 diagnostic comparisons remain local evidence.
 
 All four robustness steps are complete, and no acceptance work remains. The next
-roadmap item is to inspect and design OpenCV video ingestion. That design and
-implementation have not begun. Future work should preserve the confirmed-history
-publication contract and the distinction between diagnostic and published metrics.
+roadmap item was OpenCV video ingestion. Its reader/executable are implemented
+and locally validated; hosted acceptance is pending. See the
+[video guide](VIDEO_INGESTION.md) for current progress. Future work should preserve
+the confirmed-history publication contract and the distinction between diagnostic
+and published metrics.

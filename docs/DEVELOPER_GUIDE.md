@@ -41,7 +41,8 @@ the base interpreter can lose access to its packages. Requirements use compatibl
 version ranges; the exact local validation versions are recorded in the
 [audit record](V1_AUDIT.md). Python 3.10+ is required for the Python tools.
 
-`BUILD_TESTING=OFF` produces the two C++ executables without requiring Python.
+`BUILD_TESTING=OFF` produces the two default C++ executables without requiring Python
+(plus `video_ingestion` when `AUTONOMY_ENABLE_VIDEO=ON`).
 With tests enabled, missing Python produces a CMake warning and omits Python-based
 tests. `AUTONOMY_TEST_VISUALIZATION=ON` requires the plotting dependencies and makes
 missing dependencies a configuration error. Core tests and generation need only
@@ -54,6 +55,23 @@ the configuration directory, for example `<build>/bin/Release/`; use
 `cmake --build <build> --config Release` and `ctest --test-dir <build> -C Release`.
 
 ## Run one experiment
+
+Optional OpenCV setup is controlled by `AUTONOMY_ENABLE_VIDEO` (default `OFF`).
+The [video-input guide](VIDEO_INGESTION.md) describes its C++ development dependency,
+`OpenCV_DIR` override, `video_input` library, headless `video_ingestion` executable,
+and contract/decoder/artifact tests. Video tests require the built-in MJPEG
+reader/writer and fail rather than skip if unavailable. Existing text-based
+validation requires no OpenCV installation; tracking from images awaits a detector
+adapter. After enabling video, run:
+
+```bash
+./build-video/bin/video_ingestion /path/to/clip.avi build-video/output/video-demo
+```
+
+Both arguments are required. The output contains `frame_manifest.csv` and
+`ingestion_report.md`; the report is published last as the completion marker.
+Decoder stop does not certify clean EOF or file integrity. See the video guide
+for schema, freshness, and failure semantics.
 
 ```bash
 ./build/bin/perception_pipeline \
@@ -143,9 +161,15 @@ Keep edits incremental: inspect, implement, build, test, benchmark, review outpu
 and document changed semantics. Debug macros remain `HUNGARIAN_DEBUG`,
 `KALMAN_DEBUG`, and `TRACK_HISTORY_DEBUG`; supply compiler definitions when needed.
 
-The [CI workflow](../.github/workflows/ci.yml) configures Linux and macOS jobs using
-fresh builds, Python dependencies, the complete test suite, all 14 experiments,
-and a real GIF. The user confirmed passing Ubuntu and macOS jobs after the
+The [CI workflow](../.github/workflows/ci.yml) now configures four jobs: Linux and
+macOS, each with video OFF and ON. Each uses a fresh build, Python dependencies,
+the complete test suite (91 OFF / 117 ON), all 14 experiments, and a real GIF.
+OFF disables OpenCV discovery explicitly; ON installs `libopencv-dev` on Ubuntu
+or `opencv@4` on macOS and selects its keg-only CMake package path. The
+[video acceptance record](VIDEO_INGESTION_VALIDATION.md) explains how to confirm
+all four hosted passes; those results are pending.
+
+Historically, the user confirmed passing Ubuntu and macOS jobs after the
 portable-header correction, completing the Version 1.0 audit's cross-platform
 validation. See the [audit record](V1_AUDIT.md) for the evidence source and limits.
 No ROS 2 or detector integration is included in the audit.
@@ -162,5 +186,6 @@ Tracking robustness is implemented and locally reviewed: a fresh Release build,
 91/91 tests, 14/14 benchmarks, real GIF rendering, and publication audits passed.
 The [current review](TRACKING_ROBUSTNESS_VALIDATION.md) explains the changed metrics
 and completed Ubuntu/macOS acceptance. The user confirmed passing both jobs for
-the robustness milestone, which is now closed. The existing workflow discovers
-all 91 tests without changes. Earlier milestone runs remain separate evidence.
+the robustness milestone, which is now closed. The workflow at that milestone
+discovered all 91 tests without changes. Earlier milestone runs remain separate
+evidence from video acceptance.

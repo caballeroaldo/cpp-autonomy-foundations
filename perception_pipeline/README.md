@@ -102,6 +102,14 @@ are written, with no `track_*.csv` files. Prior published files are removed on r
 
 ## Visualization
 
+The optional [video-ingestion workflow](../docs/VIDEO_INGESTION.md) is separate from
+these tracking CSV tools. `VideoFrameSource` supplies image frames and
+`OpenCvVideoSource` implements local-file decoding. The headless `video_ingestion`
+executable writes `frame_manifest.csv` and `ingestion_report.md`, without producing
+detections or tracking artifacts. Its CLI and failure semantics are in the video
+guide. The existing
+text detection executable retains its CLI and does not require OpenCV.
+
 Trajectory plots show published observations only. Zero-confirmation runs render
 an explanatory empty plot after verifying the completion metadata. Frame plots
 and GIFs retain candidate diagnostics: tentative points are fainter, labels name

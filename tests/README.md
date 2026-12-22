@@ -15,7 +15,7 @@ ctest --test-dir build --output-on-failure
 ./build/bin/benchmark_runner
 ```
 
-The full profile contains 91 CTest entries, including eight gating regressions,
+With video disabled (the default), the full profile contains 91 CTest entries, including eight gating regressions,
 fourteen confirmation/lifecycle cases, and nine publication cases; all 91 passed locally.
 The fresh robustness validation also completed all 14 benchmarks and ten-frame
 GIF rendering. Publication rows were audited against diagnostic status/observation
@@ -41,6 +41,32 @@ its separate 46-entry validation history.
 | Tests on, Python unavailable | 67 | C++ compiler, CMake, Eigen; CMake warns about omissions |
 | Default tests with Python 3.10+ | 90 | Above plus Python standard library |
 | `AUTONOMY_TEST_VISUALIZATION=ON` | 91 | Above plus `requirements.txt`; missing packages fail configuration |
+
+Enabling `AUTONOMY_ENABLE_VIDEO=ON` adds seven in-memory contract cases and nine
+local-file decoder cases. When Python 3.10+ is available, it also adds ten CLI/artifact
+regressions using the standard library and a C++ fixture generator: 83 total without
+Python, 116 with standard-library Python, or 117 with visualization. It requires
+OpenCV 4 `core` and `videoio` development components. `BUILD_TESTING=OFF` still
+discovers zero tests, while retaining the video library/executable. Run only the optional
+cases with `ctest --test-dir build-video -L video --output-on-failure`; see the
+[video contract/build guide](../docs/VIDEO_INGESTION.md).
+
+Fresh step 4 local macOS validation passed 91/91 with video disabled, all 26 video cases,
+and 117/117 with video enabled against OpenCV 4.13.0. The decoder cases
+generate AVI fixtures using the built-in OpenCV MJPEG backend, without FFmpeg,
+GUI, network, or cameras. An unavailable fixture backend fails tests rather than
+silently skipping them. Use `ctest --test-dir build-video -L video_decoder --output-on-failure`
+for decoder cases or `-L video_ingestion` for the ten CLI/artifact regressions.
+The latter cover manifest metadata, report completion/termination semantics,
+special/relative paths, arguments, invalid sources/outputs, rerun freshness,
+reserved-path collisions, artifact blockers, actual write failures using Linux/macOS
+file-size limits, zero decodable frames, and partial decoder stop. They launch
+subprocesses without a shell. A standalone consumer also
+compiled/ran through `video_input` without tracker/Eigen linkage; the production
+video executable built with tests disabled.
+All 14 benchmarks per build preserved tracking outputs and non-timing metrics.
+CI now covers video OFF/ON on both Ubuntu and macOS; the four hosted results
+remain pending. See [validation and acceptance](../docs/VIDEO_INGESTION_VALIDATION.md).
 
 Filter tests with `ctest --test-dir build -L baseline`, `-L regression`, or
 `-L python`, adding `--output-on-failure`. The six original component entries keep
@@ -81,6 +107,11 @@ malformed input, duplicate/missing numbers, and completion-marker invalidation.
 
 ## Coverage
 
+- Optional video contract: frame order, BGR8 pixels and dimensions, independence
+  from reused source buffers, retained-frame lifetime, documented Mat copy/clone
+  semantics, optional timestamps, persistent termination versus a black frame,
+  injected errors, and base-pointer destruction. Concrete decoding is not tested
+  or implemented in this step.
 - Publication: confirmation-frame cutoffs without backfilling, completed/active
   confirmed histories, snapshot independence, causal frame status, lifecycle
   counter/reset behavior, configuration/policy reporting, aggregate field retention,

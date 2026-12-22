@@ -95,6 +95,8 @@ false positives. Single short-run timings are not performance conclusions.
 - [Design Decisions](docs/PROJECT_DECISIONS.md)
 - [Roadmap](docs/PROJECT_ROADMAP.md)
 - [Tracking Robustness Contract](docs/TRACKING_ROBUSTNESS.md)
+- [Optional Video Ingestion](docs/VIDEO_INGESTION.md)
+- [Video Validation and Acceptance](docs/VIDEO_INGESTION_VALIDATION.md)
 
 Development follows the [roadmap](docs/PROJECT_ROADMAP.md). The unified detection
 input contract, text-directory source, and pipeline integration are implemented;
@@ -109,7 +111,15 @@ The fresh local run passed all 91 tests and 14 benchmarks. Metric/documentation
 review and CI configuration verification are complete. The user confirmed passing
 Ubuntu and macOS CI jobs, closing the robustness milestone. See the
 [review and closure record](docs/TRACKING_ROBUSTNESS_VALIDATION.md).
-Next is inspection and design for OpenCV video ingestion, followed by
-YOLO/ONNX inference, real-world evaluation, ROS 2 integration
+The video-ingestion design is approved: optional OpenCV setup, the video-frame
+contract, local-file `OpenCvVideoSource`, and headless `video_ingestion` executable
+are implemented. The executable exports a per-frame manifest and an ingestion
+report. Local validation passes 91/91 tests with video disabled and 117/117 when
+enabled, including 26 video cases. All 14 benchmarks per build preserve the
+pre-video tracking outputs and non-timing metrics. Documentation and CI review are
+complete; video OFF/ON hosted acceptance on Ubuntu and macOS remains pending. See
+the [video guide](docs/VIDEO_INGESTION.md) and
+[validation record](docs/VIDEO_INGESTION_VALIDATION.md). Later steps
+include YOLO/ONNX inference, real-world evaluation, ROS 2 integration
 on Linux, and CUDA/TensorRT/NVIDIA DRIVE investigation. Those later integrations
 are not implemented.

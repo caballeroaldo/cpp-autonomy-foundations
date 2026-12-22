@@ -16,6 +16,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+option(AUTONOMY_ENABLE_VIDEO "Build the optional OpenCV video input components" OFF)
+
 # ------------------------------------
 # Output Directories
 # ------------------------------------
@@ -62,6 +64,22 @@ target_compile_features(tracking_core PUBLIC cxx_std_17)
 target_link_libraries(tracking_core PUBLIC Eigen3::Eigen)
 
 # ------------------------------------
+# Optional Video Input
+# ------------------------------------
+
+if(AUTONOMY_ENABLE_VIDEO)
+    find_package(OpenCV 4 REQUIRED COMPONENTS core videoio)
+    add_library(video_input STATIC perception_pipeline/opencv_video_source.cpp)
+    target_include_directories(video_input PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/perception_pipeline)
+    target_include_directories(video_input SYSTEM PUBLIC ${OpenCV_INCLUDE_DIRS})
+    target_compile_features(video_input PUBLIC cxx_std_17)
+    target_link_libraries(video_input PUBLIC ${OpenCV_LIBS})
+    add_executable(video_ingestion perception_pipeline/video_ingestion.cpp)
+    target_link_libraries(video_ingestion PRIVATE video_input)
+endif()
+
+# ------------------------------------
 # Production Executables
 # ------------------------------------
 
@@ -94,6 +112,30 @@ if(BUILD_TESTING)
 # ------------------------------------
 # Test Executables
 # ------------------------------------
+
+if(AUTONOMY_ENABLE_VIDEO)
+    add_executable(test_opencv_video_source tests/test_opencv_video_source.cpp)
+    target_link_libraries(test_opencv_video_source PRIVATE video_input)
+    set_target_properties(test_opencv_video_source PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY})
+    foreach(video_case IN ITEMS order ownership timestamps timestamp_policy termination
+            invalid_inputs no_decodable_frames partial_termination paths_metadata)
+        add_test(NAME video_decoder_${video_case}
+            COMMAND $<TARGET_FILE:test_opencv_video_source> ${video_case})
+        set_tests_properties(video_decoder_${video_case} PROPERTIES
+            LABELS "regression;video;video_decoder" TIMEOUT 30)
+    endforeach()
+    add_executable(test_video_frame_source tests/test_video_frame_source.cpp)
+    target_link_libraries(test_video_frame_source PRIVATE video_input)
+    set_target_properties(test_video_frame_source PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY})
+    foreach(video_case IN ITEMS sequence ownership copy_semantics metadata termination error polymorphism)
+        add_test(NAME video_source_${video_case}
+            COMMAND $<TARGET_FILE:test_video_frame_source> ${video_case})
+        set_tests_properties(video_source_${video_case} PROPERTIES
+            LABELS "regression;video" TIMEOUT 30)
+    endforeach()
+endif()
 
 add_executable(test_hungarian
     tests/test_hungarian.cpp
@@ -312,6 +354,22 @@ set_tests_properties(regression_csv_missing_output PROPERTIES LABELS "regression
 
 find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
+    if(AUTONOMY_ENABLE_VIDEO)
+        add_executable(test_video_ingestion_fixture tests/test_video_ingestion_fixture.cpp)
+        target_link_libraries(test_video_ingestion_fixture PRIVATE video_input)
+        set_target_properties(test_video_ingestion_fixture PROPERTIES
+            RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY})
+        add_dependencies(test_video_ingestion_fixture video_ingestion)
+        foreach(ingestion_case IN ITEMS success paths arguments invalid_input rerun invalid_output
+                collision publication_failure zero_frames partial_stop)
+            add_test(NAME video_ingestion_${ingestion_case}
+                COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_video_ingestion.py"
+                    ${ingestion_case} --executable $<TARGET_FILE:video_ingestion>
+                    --fixture $<TARGET_FILE:test_video_ingestion_fixture>)
+            set_tests_properties(video_ingestion_${ingestion_case} PROPERTIES
+                LABELS "regression;video;video_ingestion" TIMEOUT 30)
+        endforeach()
+    endif()
     foreach(regression IN ITEMS
             empty_frame_lifecycle empty_frame_prediction missed_associations
             frame_export_births stale_trajectories malformed_frame numeric_frame_order
