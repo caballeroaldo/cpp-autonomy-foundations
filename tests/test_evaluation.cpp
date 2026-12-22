@@ -1,82 +1,32 @@
 #include <iostream>
 
 #include "../tracking/evaluation.hpp"
-#include "../tracking/ground_truth_reader.hpp"
+#include "tracking_fixture.hpp"
 
-// Reuse the same synthetic track generation
-// from test_identity_evaluator.cpp.
+int main(int argc, char** argv) {
+    try {
+        const auto groundTruth = loadCleanFixture(argc, argv);
+        const auto complete = evaluateTracking(groundTruth, makeFixtureTracks(groundTruth));
+        require(complete.identitySwitches == 0, "Complete tracks: identity switches");
+        require(complete.fragmentations == 0, "Complete tracks: fragmentations");
+        requireNear(complete.averageTrackContinuity, 10.0, "Complete tracks: continuity");
+        requireNear(complete.identityPreservationRate, 1.0, "Complete tracks: preservation");
 
-int main()
-{
-    auto groundTruth =
-        loadGroundTruth(
-            "frames/tmp/prediction_demo_clean/ground_truth_tracks.csv");
+        const auto gap = evaluateTracking(groundTruth, makeFixtureTracks(groundTruth, true));
+        require(gap.identitySwitches == 0, "Gap: identity switches");
+        require(gap.fragmentations == 1, "Gap: expected one fragmentation");
+        requireNear(gap.averageTrackContinuity, 8.75, "Gap: continuity");
+        requireNear(gap.identityPreservationRate, 0.95, "Gap: preservation");
 
-        std::vector<Track> tracks;
-
-        for (const auto& object : groundTruth) {
-            Track track;
-            track.id = object.objectId;
-            for (const auto& gtObservation : object.history) {
-                Observation observation;
-
-                observation.frameNumber =
-                    gtObservation.frameNumber;
-
-                observation.position.x =
-                    gtObservation.position.x - 1;
-
-                observation.position.y =
-                    gtObservation.position.y - 1;
-                /* Identity Switche Check
-                if (observation.frameNumber >= 6) {
-                    if (track.id == 0) {
-                        observation.position.x += 170;
-                        observation.position.y += 35;
-                    } else if (track.id == 1) {
-                        observation.position.x -= 170;
-                        observation.position.y -= 35;
-                    }
-                }
-                // */
-
-                observation.predictedPosition =
-                    observation.position;
-
-                observation.predictionError = 0.0;
-
-                if (track.id == 0 && observation.frameNumber >= 6 && observation.frameNumber <= 7) { 
-                    continue;
-                }
-
-                track.history.push_back(observation);
-            }
-
-            tracks.push_back(track);
-        }
-
-    EvaluationReport report =
-        evaluateTracking(
-            groundTruth,
-            tracks);
-
-    std::cout
-        << "Identity Switches: "
-        << report.identitySwitches
-        << '\n';
-
-    std::cout
-        << "Fragmentations: "
-        << report.fragmentations
-        << '\n';
-
-    std::cout
-        << "Average Track Continuity: "
-        << report.averageTrackContinuity
-        << '\n';
-
-    std::cout
-        << "Identity Preservation Rate: "
-        << report.identityPreservationRate * 100.0
-        << "%\n";
+        const auto empty = evaluateTracking(groundTruth, {});
+        require(empty.identitySwitches == 0 && empty.fragmentations == 0,
+                "No tracks: switches and fragmentations");
+        requireNear(empty.averageTrackContinuity, 0.0, "No tracks: continuity");
+        requireNear(empty.identityPreservationRate, 0.0, "No tracks: preservation");
+        std::cout << "Evaluation checks passed.\n";
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "FAILED: " << error.what() << '\n';
+        return 1;
+    }
 }

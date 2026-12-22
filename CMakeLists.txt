@@ -130,6 +130,68 @@ set_target_properties(test_identity_evaluator PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
 )
 
+# ------------------------------------
+# Test Registration and Fixtures
+# ------------------------------------
+
+enable_testing()
+
+foreach(test_target IN ITEMS
+        test_hungarian test_cost_matrix test_csv_aggregator
+        test_evaluation test_ground_truth_reader test_identity_evaluator)
+    add_test(NAME ${test_target} COMMAND $<TARGET_FILE:${test_target}>)
+    set_tests_properties(${test_target} PROPERTIES LABELS "baseline" TIMEOUT 30)
+endforeach()
+
+foreach(test_target IN ITEMS test_evaluation test_ground_truth_reader test_identity_evaluator)
+    target_compile_definitions(${test_target} PRIVATE
+        TEST_FIXTURE_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/perception_pipeline/frames/prediction_demo_clean")
+endforeach()
+
+add_executable(test_tracking_regressions
+    tests/test_tracking_regressions.cpp
+    tracking/hungarian.cpp
+    tracking/kdtree.cpp
+    tracking/identity_evaluator.cpp
+    tracking/evaluation.cpp
+)
+set_target_properties(test_tracking_regressions PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+
+# Separate processes ensure a crash in one regression cannot hide other results.
+foreach(regression IN ITEMS
+        hungarian_geometry hungarian_empty identity_uniqueness evaluation_uniqueness)
+    add_test(NAME regression_${regression}
+        COMMAND $<TARGET_FILE:test_tracking_regressions> ${regression})
+    set_tests_properties(regression_${regression} PROPERTIES LABELS "regression" TIMEOUT 30)
+endforeach()
+
+add_test(NAME regression_csv_missing_output COMMAND $<TARGET_FILE:test_csv_aggregator> missing_output)
+set_tests_properties(regression_csv_missing_output PROPERTIES LABELS "regression" TIMEOUT 30)
+
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    foreach(regression IN ITEMS
+            empty_frame_lifecycle empty_frame_prediction missed_associations
+            frame_export_births stale_trajectories malformed_frame numeric_frame_order
+            generator_short_sequence generator_long_sequence
+            benchmark_failure_exit benchmark_stale_reports fixture_failure_reporting)
+        add_test(NAME regression_${regression}
+            COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_workflow_regressions.py" ${regression}
+                --pipeline $<TARGET_FILE:perception_pipeline>
+                --runner $<TARGET_FILE:benchmark_runner>
+                --generator "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_traffic_frames.py"
+                --reader $<TARGET_FILE:test_ground_truth_reader>
+                --evaluation $<TARGET_FILE:test_evaluation>
+                --identity $<TARGET_FILE:test_identity_evaluator>)
+        set_tests_properties(regression_${regression} PROPERTIES LABELS "regression" TIMEOUT 30)
+    endforeach()
+else()
+    message(WARNING "Python 3 interpreter not found: workflow regression tests are unavailable")
+endif()
+
 # --------------------------------------------------
 # Future Targets
 # --------------------------------------------------

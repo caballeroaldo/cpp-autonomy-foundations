@@ -1,3 +1,7 @@
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <numeric>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -18,8 +22,6 @@ bool runTest(const HungarianTestCase& test)
     std::cout << test.name << "\n";
     std::cout << "========================================\n";
 
-    //auto result = hungarianAssignment(test.matrix);
-
     std::vector<Association> result;
     try {
         result = hungarianAssignment(test.matrix);
@@ -29,26 +31,58 @@ bool runTest(const HungarianTestCase& test)
         return false;
     }
 
-    if (test.expected.empty()) {
-        std::cout << "\nReturned " << result.size() << " assignments\n";
-        return true;
+    // Check validity and global cost even when no exact mapping is prescribed.
+    bool passed = result.size() == std::min(test.matrix.originalTrackCount,
+                                           test.matrix.originalDetectionCount);
+    std::vector<bool> usedTracks(test.matrix.originalTrackCount, false);
+    std::vector<bool> usedDetections(test.matrix.originalDetectionCount, false);
+    double actualCost = 0.0;
+    for (const auto& assignment : result) {
+        if (assignment.trackIndex < 0 || assignment.detectionIndex < 0 ||
+            static_cast<std::size_t>(assignment.trackIndex) >= usedTracks.size() ||
+            static_cast<std::size_t>(assignment.detectionIndex) >= usedDetections.size()) {
+            passed = false;
+            continue;
+        }
+        if (usedTracks[assignment.trackIndex] || usedDetections[assignment.detectionIndex]) {
+            passed = false;
+        }
+        usedTracks[assignment.trackIndex] = true;
+        usedDetections[assignment.detectionIndex] = true;
+        actualCost += test.matrix.costs[assignment.trackIndex][assignment.detectionIndex];
     }
 
-    bool passed = true;
+    // Independent exhaustive oracle; these fixtures contain at most seven rows.
+    std::vector<int> columns(test.matrix.costs.size());
+    std::iota(columns.begin(), columns.end(), 0);
+    double optimalCost = std::numeric_limits<double>::max();
+    do {
+        double cost = 0.0;
+        for (std::size_t row = 0; row < test.matrix.originalTrackCount; ++row) {
+            if (static_cast<std::size_t>(columns[row]) < test.matrix.originalDetectionCount) {
+                cost += test.matrix.costs[row][columns[row]];
+            }
+        }
+        optimalCost = std::min(optimalCost, cost);
+    } while (std::next_permutation(columns.begin(), columns.end()));
+    passed = passed && std::abs(actualCost - optimalCost) < 1e-6;
+    std::cout << "Assignment cost: " << actualCost << ", optimum: " << optimalCost << "\n";
 
-    if (result.size() != test.expected.size())
-    {
-        passed = false;
-    }
-    else
-    {
-        for (std::size_t i = 0; i < result.size(); ++i)
-        {
-            if (result[i].trackIndex != test.expected[i].trackIndex ||
-                result[i].detectionIndex != test.expected[i].detectionIndex)
-            {
-                passed = false;
-                break;
+    if (!test.expected.empty()) {
+        auto byTrack = [](const Association& first, const Association& second) {
+            return first.trackIndex < second.trackIndex;
+        };
+        auto expected = test.expected;
+        std::sort(result.begin(), result.end(), byTrack);
+        std::sort(expected.begin(), expected.end(), byTrack);
+        if (result.size() != expected.size()) {
+            passed = false;
+        } else {
+            for (std::size_t i = 0; i < result.size(); ++i) {
+                if (result[i].trackIndex != expected[i].trackIndex ||
+                    result[i].detectionIndex != expected[i].detectionIndex) {
+                    passed = false;
+                }
             }
         }
     }

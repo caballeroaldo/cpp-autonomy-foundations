@@ -1,25 +1,53 @@
+#include <fstream>
 #include <iostream>
+#include <set>
 
 #include "../tracking/csv_aggregator.hpp"
+#include "test_support.hpp"
 
-int main()
-{
-    try
-    {
-        aggregateBenchmarkReports("output");
-
-        std::cout
-            << "CSV aggregation completed successfully.\n";
-    }
-    catch (const std::exception& exception)
-    {
-        std::cerr
-            << "CSV aggregation failed:\n"
-            << exception.what()
-            << '\n';
-
+int main(int argc, char** argv) {
+    try {
+        TemporaryDirectory temporary;
+        const auto output = temporary.path() / "output";
+        if (argc > 1) {
+            require(argc == 2 && std::string(argv[1]) == "missing_output",
+                    "Unknown CSV aggregator test case");
+            aggregateBenchmarkReports(output.string());
+            require(std::filesystem::is_regular_file(output / "benchmark_results.csv"),
+                    "Aggregation must create its output when no reports exist yet");
+            std::cout << "Missing-output regression passed.\n";
+            return 0;
+        }
+        const std::string header = "Dataset,Method,IdentitySwitches";
+        const std::set<std::string> expected{
+            "clean,Greedy,0", "clean,Hungarian,1"};
+        int index = 0;
+        for (const auto& row : expected) {
+            auto folder = output / std::to_string(index++);
+            std::filesystem::create_directories(folder);
+            std::ofstream report(folder / "benchmark_report.csv");
+            require(static_cast<bool>(report), "Unable to create test report");
+            report << header << '\n' << row << '\n';
+        }
+        for (int run = 0; run < 2; ++run) {
+            aggregateBenchmarkReports(output.string());
+            std::ifstream result(output / "benchmark_results.csv");
+            require(static_cast<bool>(result), "Missing aggregate output");
+            std::string line;
+            require(static_cast<bool>(std::getline(result, line)) && line == header,
+                    "Aggregate header mismatch");
+            std::set<std::string> rows;
+            int count = 0;
+            while (std::getline(result, line)) {
+                rows.insert(line);
+                ++count;
+            }
+            require(count == 2 && rows == expected, "Aggregate must contain exactly the two fixture rows");
+        }
+        std::cout << "CSV aggregation checks passed.\n";
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "FAILED: " << error.what() << '\n';
         return 1;
     }
-
-    return 0;
 }

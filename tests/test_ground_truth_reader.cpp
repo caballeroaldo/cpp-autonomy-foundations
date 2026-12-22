@@ -1,23 +1,26 @@
 #include <iostream>
 
-#include "../tracking/ground_truth_reader.hpp"
+#include "tracking_fixture.hpp"
 
-int main()
-{
-    try
-    {
-        auto objects = loadGroundTruth(
-            "frames/tmp/prediction_demo_clean/ground_truth_tracks.csv"
-        );
-        std::cout << "Loaded " << objects.size() << " objects.\n";
-        for (const auto& object : objects) {
-            std::cout << "Object " << object.objectId << " has " << object.history.size() << " observations\n";
+int main(int argc, char** argv) {
+    try {
+        auto objects = loadCleanFixture(argc, argv);
+        requireNear(objects.front().history.front().position.x, 40.0, "First x coordinate");
+        requireNear(objects.front().history.front().position.y, 150.0, "First y coordinate");
+        requireNear(objects.front().history.back().position.x, 202.0, "Last x coordinate");
+
+        TemporaryDirectory temporary;
+        bool rejected = false;
+        try {
+            loadGroundTruth((temporary.path() / "missing.csv").string());
+        } catch (const std::runtime_error&) {
+            rejected = true;
         }
-    }
-    catch (const std::exception& ex)
-    {
-        std::cout
-            << ex.what()
-            << '\n';
+        require(rejected, "Missing ground truth must throw an error");
+        std::cout << "Ground-truth reader checks passed.\n";
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "FAILED: " << error.what() << '\n';
+        return 1;
     }
 }
