@@ -54,7 +54,9 @@ cases with `ctest --test-dir build-video -L video --output-on-failure`; see the
 Fresh step 4 local macOS validation passed 91/91 with video disabled, all 26 video cases,
 and 117/117 with video enabled against OpenCV 4.13.0. The decoder cases
 generate AVI fixtures using the built-in OpenCV MJPEG backend, without FFmpeg,
-GUI, network, or cameras. An unavailable fixture backend fails tests rather than
+GUI, network, or cameras. Frame-order validation compares pixels exactly with a
+separate decode of the same file; it does not assume a fixed lossy-codec error
+bound against original colored images. An unavailable fixture backend fails tests rather than
 silently skipping them. Use `ctest --test-dir build-video -L video_decoder --output-on-failure`
 for decoder cases or `-L video_ingestion` for the ten CLI/artifact regressions.
 The latter cover manifest metadata, report completion/termination semantics,

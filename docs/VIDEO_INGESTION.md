@@ -191,7 +191,11 @@ They cover order, BGR/resolution preservation, detached storage after reads and
 destruction, backend timestamps and invalid/non-progressing timestamp policy,
 persistent termination, valid black frames, invalid inputs, relative/special paths,
 metadata, zero-decodable-frame failure/reconstruction, and a valid prefix followed
-by damaged JPEG data. JPEG pixel comparisons allow compression error. The fixture
+by damaged JPEG data. The order test requires exact pixel agreement with an
+independent decode of the same file and backend, with distinct reference frames
+so reordered frames cannot pass. This avoids assuming an eight-level error bound
+between uncompressed colors and a lossy MJPEG round trip across codec builds.
+Black-frame lifetime/termination checks retain their compression tolerance. The fixture
 backend must be available: tests fail explicitly rather than silently skipping.
 No FFmpeg, GUI, camera, network, or external sample video is required. These tests
 validate the built-in MJPEG path; codec/backend support for other files depends on

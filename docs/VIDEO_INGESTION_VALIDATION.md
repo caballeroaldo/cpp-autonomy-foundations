@@ -2,9 +2,11 @@
 
 Status: implementation and local step 4 validation are complete. Documentation
 and CI configuration review are complete. The user reports passing tests in the
-Ubuntu OFF/ON and macOS OFF configurations. The supplied macOS ON log shows a
-dependency loader failure; its CI correction awaits a new hosted run. The milestone
-remains open. Earlier milestone CI passes do not establish
+Ubuntu OFF/ON and macOS OFF configurations. Following the initial macOS ON loader
+failure and CI correction, the subsequent supplied run passes 116/117 tests; only
+the MJPEG order fixture's original-color comparison fails. Its test correction
+passes locally and awaits a new hosted run. The milestone remains open.
+Earlier milestone CI passes do not establish
 acceptance for the new video code or workflow.
 
 ## Fresh local validation
@@ -78,7 +80,7 @@ video-disabled profile. It now has four combinations:
 | `ubuntu-latest` | OFF | 91 | Passed, user-confirmed |
 | `ubuntu-latest` | ON | 117 | Passed, user-confirmed |
 | `macos-latest` | OFF | 91 | Passed, user-confirmed |
-| `macos-latest` | ON | 117 | Failed loading OpenCV; correction pending hosted rerun |
+| `macos-latest` | ON | 117 | 116/117; JPEG fixture comparison correction awaits hosted rerun |
 
 Each job retains Python 3.12, visualization dependencies, Release build, all tests,
 all 14 benchmarks, a real GIF, and the tracked-file cleanliness check. OFF jobs
@@ -98,7 +100,7 @@ reproduce the saved local baseline comparison above.
 
 ## Complete Ubuntu/macOS acceptance
 
-The macOS ON log references `opencv@4/4.14.0_15` and `ffmpeg/9.1_1` and reports
+The initial macOS ON log references `opencv@4/4.14.0_15` and `ffmpeg/9.1_1` and reports
 `Symbol not found: _av_hwdevice_get_hwframe_constraints`. All 26 video entries
 fail because the loader cannot resolve OpenCV's FFmpeg dependency, before test
 assertions execute; the 91 existing tests pass. This is evidence of an incompatible
@@ -111,7 +113,7 @@ Homebrew currently lists OpenCV 4.14.0 revision 16, newer than the supplied runn
 revision 15; this alone does not prove that revision 16 fixes this symbol failure.
 A post-build smoke check logs videoio dependencies and runs
 `DYLD_BIND_AT_LAUNCH=1 ./build/bin/video_ingestion --help` to resolve symbols before
-the full test suite. No C++ behavior, assertions, or test coverage is changed.
+the full test suite. That CI-only change did not modify C++ behavior or assertions.
 The [Homebrew command reference](https://docs.brew.sh/Manpage) documents metadata
 refresh and targeted package upgrades. The corrected dependency installation must
 be validated on a fresh hosted runner; the local workspace OpenCV build does not
@@ -122,7 +124,27 @@ matrix/step conditions and smoke-check ordering, 24 expanded shell blocks throug
 `bash -n`, the eager-binding help command against the compatible local OpenCV
 build, and all 26 video tests. Tracking implementation and test assertions are
 unchanged. The Homebrew install/upgrade commands were not executed on the user's
-machine; successful hosted dependency repair remains unverified.
+machine. The subsequent supplied run executes video tests instead of failing at
+load time; the exact replacement package versions were not supplied.
+
+That subsequent run passes 116/117 tests. `video_decoder_order` reports
+`Decoded color/order differs beyond JPEG tolerance`: its check assumed each
+decoded mean channel stayed within 8 of the original uncompressed fixture color.
+That is a codec round-trip fidelity assumption, while the adapter contract is to
+preserve the actual decoded image. The supplied error does not provide the channel
+values, so the precise codec-dependent color difference is not quantified here.
+
+The corrected test decodes the same file independently through `VideoCapture`
+with the same explicit MJPEG backend, verifies five distinct BGR8 reference frames,
+then requires exact pixel agreement for every adapter result in file order.
+Indices, dimensions, format, successful-read counts, and termination remain checked.
+Pixel mismatches now identify the frame and maximum channel difference.
+This changes only the test oracle; production decoding, fixture colors, and
+existing black-frame lifetime/termination checks are unchanged.
+
+After rebuilding the decoder test, the corrected order case passed 50 consecutive
+local runs and the full enabled suite passed 117/117. Hosted acceptance still
+requires a run containing this test correction; no test is skipped.
 
 1. Commit and push the complete video changes, including new source/test/docs
    files and the updated workflow, or open/update a pull request. This validation

@@ -50,12 +50,36 @@ namespace {
 
     void testOrder() {
         TemporaryDirectory directory;
-        OpenCvVideoSource reader(makeClip(directory).string(), cv::CAP_OPENCV_MJPEG);
+        const auto path = makeClip(directory);
+        std::vector<cv::Mat> expectedFrames;
+        {
+            // MJPEG is lossy. The adapter must preserve the decoder's pixels;
+            // comparing to uncompressed colors also tests the codec's color error.
+            cv::VideoCapture reference(path.string(), cv::CAP_OPENCV_MJPEG);
+            require(reference.isOpened(), "Reference decoder must open");
+            cv::Mat decoded;
+            while (reference.read(decoded)) expectedFrames.push_back(decoded.clone());
+        }
+        require(expectedFrames.size() == colors.size(), "Reference must decode every fixture frame");
+        for (std::size_t i = 0; i < expectedFrames.size(); ++i) {
+            require(expectedFrames[i].rows == 48 && expectedFrames[i].cols == 64 &&
+                    expectedFrames[i].type() == CV_8UC3, "Reference fixture must be 64x48 BGR8");
+            for (std::size_t j = 0; j < i; ++j) {
+                require(cv::norm(expectedFrames[i], expectedFrames[j], cv::NORM_INF) > 0.0,
+                        "Decoded fixture frames must be distinct to verify ordering");
+            }
+        }
+        OpenCvVideoSource reader(path.string(), cv::CAP_OPENCV_MJPEG);
         VideoFrameSource& source = reader;
         for (int i = 0; i < 5; ++i) {
             const auto frame = source.next();
             require(frame && frame->frameNumber == i, "Frame indices must follow file order from zero");
-            requireImage(frame->image, colors[i]);
+            require(frame->image.rows == 48 && frame->image.cols == 64 && frame->image.type() == CV_8UC3,
+                    "Decoded image must preserve resolution and BGR8 format");
+            const double maximumDifference = cv::norm(frame->image, expectedFrames[i], cv::NORM_INF);
+            require(maximumDifference == 0.0,
+                    "Frame " + std::to_string(i) + " differs from reference decode; max channel difference: " +
+                    std::to_string(maximumDifference));
             require(reader.decodedFrameCount() == static_cast<unsigned>(i + 1), "Successful-read count");
         }
         require(!source.next(), "No extra frames may be fabricated");
