@@ -1,4 +1,8 @@
 # Benchmark Results
+
+Historical results: these scores predate audit step 3. See the corrected
+[evaluation matching and metric definitions](EVALUATION_METRICS.md) before comparing new results.
+
 | Dataset|Method|IdentitySwitches|Fragmentations|AverageTrackContinuity|IdentityPreservationRate|TracksCreated|TracksDeleted|SuccessfulAssociations|MissedAssociations|AveragePredictionError|MaximumPredictionError|TotalAssociationRuntimeMs|AverageAssociationRuntimeMs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | false_detection_demo|Hungarian|8|3|7.33333|62.2642|7|0|49|0|31.7335|139.628|0.220625|0.0245139 |

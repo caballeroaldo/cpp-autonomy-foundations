@@ -20,7 +20,7 @@ int main(int argc, char** argv) {
             require(assignment.trackId == (gap ? -1 : assignment.objectId),
                     "Unexpected identity at frame " + std::to_string(assignment.frameNumber));
         }
-        require(countIdentitySwitches(assignments) == 0, "Gap must not create an adjacent-frame switch");
+        require(countIdentitySwitches(assignments) == 0, "Reacquiring the same ID must not create a switch");
         require(countFragmentations(assignments) == 1, "Expected one fragmentation");
         requireNear(averageTrackContinuity(assignments), 8.75, "Average continuity");
         requireNear(identityPreservationRate(assignments, identityMap), 0.95, "Identity preservation");

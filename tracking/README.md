@@ -162,6 +162,9 @@ Current metrics include:
 
 Evaluation is performed independently of the tracking implementation, allowing different tracking approaches to be compared consistently.
 
+Matching, units, gap handling, and the sequence identity score are defined in
+[Evaluation Matching and Metrics](../docs/EVALUATION_METRICS.md).
+
 ---
 
 ## Reporting Framework

@@ -103,6 +103,8 @@ add_executable(test_evaluation
     tracking/evaluation.cpp
     tracking/identity_evaluator.cpp
     tracking/ground_truth_reader.cpp
+    tracking/hungarian.cpp
+    tracking/kdtree.cpp
 )
 
 set_target_properties(test_evaluation PROPERTIES
@@ -124,6 +126,7 @@ add_executable(test_identity_evaluator
     tracking/tracker.cpp
     tracking/identity_evaluator.cpp
     tracking/kdtree.cpp
+    tracking/hungarian.cpp
 )
 
 set_target_properties(test_identity_evaluator PROPERTIES
@@ -158,6 +161,19 @@ add_executable(test_tracking_regressions
 set_target_properties(test_tracking_regressions PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
 )
+
+add_executable(test_evaluation_semantics
+    tests/test_evaluation_semantics.cpp
+    tracking/identity_evaluator.cpp
+    tracking/evaluation.cpp
+    tracking/hungarian.cpp
+    tracking/kdtree.cpp
+)
+set_target_properties(test_evaluation_semantics PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+add_test(NAME test_evaluation_semantics COMMAND $<TARGET_FILE:test_evaluation_semantics>)
+set_tests_properties(test_evaluation_semantics PROPERTIES LABELS "regression" TIMEOUT 30)
 
 # Separate processes ensure a crash in one regression cannot hide other results.
 foreach(regression IN ITEMS

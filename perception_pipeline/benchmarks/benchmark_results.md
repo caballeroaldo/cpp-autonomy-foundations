@@ -1,5 +1,9 @@
 # Perception Pipeline Benchmark Results
 
+Historical results: these scores predate audit step 3. See the corrected
+[evaluation matching and metric definitions](../../docs/EVALUATION_METRICS.md) before comparing new results.
+
+
 This document summarizes the quantitative evaluation of the perception pipeline across the synthetic benchmark suite.
 
 The experiments compare the two supported data association algorithms:

@@ -22,7 +22,7 @@ ctest --test-dir build -L regression --output-on-failure
 
 Python workflow tests require only a Python 3 interpreter and its standard library.
 CMake prints a warning if Python is unavailable; those workflow tests will then
-be absent. The complete suite contains 23 CTest entries when Python is available.
+be absent. The complete suite contains 24 CTest entries when Python is available.
 No plotting packages are needed.
 
 The ground-truth, identity, and evaluation tests use the committed
@@ -40,12 +40,13 @@ The Hungarian test checks assignment cardinality, index bounds, uniqueness, and
 optimal cost using exhaustive enumeration of the small fixture matrices. It does
 not require assignment results to be returned in a particular order.
 
-## Audit repair status through step 2
+## Audit repair status through step 3
 
 Step 1 repaired the test infrastructure and recorded existing production failures.
-Step 2 fixed Hungarian state handling and empty inputs. The full suite currently
-returns failure: six baseline tests and four regression checks pass, while thirteen
-defect regressions fail. No tests are disabled or marked as expected failures.
+Step 2 fixed Hungarian state handling and empty inputs. Step 3 corrected evaluation
+matching and metric semantics. The full suite currently returns failure: six
+baseline tests and seven regression checks pass, while eleven defect regressions
+fail. No tests are disabled or marked as expected failures.
 A green baseline alone is not release validation.
 
 Hungarian coverage now includes both empty sides, tracks without detections,
@@ -59,7 +60,7 @@ or runtime bound. The existing iteration limit remains unchanged.
 | Regression cases | Current result |
 | --- | --- |
 | Hungarian geometric assignment and empty inputs | Pass |
-| One-to-one identity matching and preservation scoring | Fail |
+| One-to-one identity matching and preservation scoring | Pass |
 | CSV aggregation with an absent output directory | Fail |
 | Prediction and track expiration across empty frames | Fail |
 | Missed-association counter | Fail |
@@ -76,8 +77,12 @@ The twelve-frame check allows empty trailing frames after the scenario's defined
 trajectories end at frame ten. Extending trajectory lifetimes is a scenario-design
 decision; annotations must agree with the detections that are generated.
 Identity-matching tie tests allow either object to receive the single track, but
-they reject assigning that track to both. These checks do not prescribe identity
-switch semantics across unmatched gaps or introduce a standard MOT metric.
+they reject assigning that track to both. The evaluation semantic tests now check
+[the evaluation contract](../docs/EVALUATION_METRICS.md), including switches across
+misses, same-ID continuity, and optimal sequence-wide identity mapping. They also
+compare 96 generated gated-matching cases and 100 sequence-mapping cases against
+independent exhaustive oracles. Invalid inputs and out-of-order histories are
+covered. These are project-specific point-tracking metrics.
 
 Workflow tests use disposable working directories, so they never rewrite repository
 benchmark artifacts. Each CTest entry has a 30-second timeout; subprocesses have
