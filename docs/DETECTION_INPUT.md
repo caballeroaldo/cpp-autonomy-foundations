@@ -108,4 +108,4 @@ compilers or Eigen versions produce identical floating-point text.
 No interface acceptance work remains. At closure, tracking robustness was the
 next roadmap item. Its implementation and local review are now complete; see the
 [robustness validation record](TRACKING_ROBUSTNESS_VALIDATION.md) for changed
-metrics and remaining hosted acceptance. The milestones have separate CI evidence.
+metrics and completed hosted acceptance. The milestones have separate CI evidence.

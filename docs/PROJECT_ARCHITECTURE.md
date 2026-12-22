@@ -97,7 +97,7 @@ its contract, text-directory source, and pipeline integration are implemented.
 All 60 local tests and 14 benchmarks passed with unchanged tracking outputs and
 non-timing metrics. Documentation review and CI configuration verification are
 complete, and the user confirmed passing Ubuntu and macOS CI jobs for the interface.
-The [current roadmap step](PROJECT_ROADMAP.md) is tracking robustness. Shared gating,
+The [tracking robustness milestone](PROJECT_ROADMAP.md) is complete. Shared gating,
 the gated Hungarian wrapper, confirmation, confirmed-first association, and
 lifecycle rules are implemented. Track snapshots include status and confirmation
 time. Main evaluates/exports `confirmedTracks()`, which excludes tentative and
@@ -105,6 +105,8 @@ pre-confirmation observations. All candidates remain in diagnostic histories and
 frame states, with status captured per frame. Reports include lifecycle counters
 and policy configuration; visualization supports statuses and empty publication.
 The fresh local run passed all 91 tests and 14 benchmarks. Benchmark/documentation
-review and CI configuration verification are complete; hosted acceptance remains
-pending. See the [metric review](TRACKING_ROBUSTNESS_VALIDATION.md).
+review and CI configuration verification are complete, and the user confirmed
+passing Ubuntu and macOS CI jobs for robustness. The milestone is closed; see the
+[metric review and closure record](TRACKING_ROBUSTNESS_VALIDATION.md). The next
+roadmap step is inspection and design for OpenCV video ingestion.
 OpenCV, YOLO/ONNX, ROS 2, CUDA, TensorRT, and NVIDIA DRIVE are not integrated.

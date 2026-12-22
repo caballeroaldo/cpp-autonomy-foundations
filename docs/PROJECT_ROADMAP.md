@@ -25,7 +25,7 @@ review and CI configuration verification are complete. The user confirmed passin
 Ubuntu and macOS CI jobs for the interface, completing cross-platform acceptance.
 See the [contract and closure record](DETECTION_INPUT.md).
 
-The tracking robustness design is approved. Steps 1 through 3 are complete: both methods use
+Tracking robustness is complete and closed. All four steps are complete: both methods use
 shared inclusive gating, and Hungarian now supports unmatched alternatives while
 maximizing valid cardinality before minimizing distance. Eight new gating entries
 include 1,200 exhaustive-oracle comparisons. Fourteen new direct tracker cases
@@ -34,17 +34,21 @@ methods. Confirmation-aware publication, lifecycle/configuration reporting, and
 status-aware visualization are implemented, with nine publication regressions.
 The fresh step 4 Release run passed all 91 tests and 14 benchmarks. Metric review,
 publication audits, documentation review, and CI configuration verification are
-complete. Hosted Ubuntu/macOS acceptance for this revision remains pending;
-the [validation record](TRACKING_ROBUSTNESS_VALIDATION.md) explains score changes
-and the remaining acceptance steps. See [tracking robustness](TRACKING_ROBUSTNESS.md)
-for the implemented contracts. This milestone is not yet closed.
+complete. The user confirmed passing Ubuntu and macOS CI jobs for robustness,
+completing cross-platform acceptance. The
+[validation and closure record](TRACKING_ROBUSTNESS_VALIDATION.md) explains score
+changes and the evidence. See [tracking robustness](TRACKING_ROBUSTNESS.md) for
+the implemented contracts.
+
+Next is to inspect and propose OpenCV video ingestion. Its design and
+implementation have not begun.
 
 The development sequence is:
 
 1. Extract reusable tracking orchestration from the perception executable — complete.
 2. Define a unified detection input interface — complete.
-3. Improve tracking robustness through gating, track confirmation, and lifecycle management — locally validated and reviewed; hosted acceptance pending.
-4. Integrate OpenCV video ingestion.
+3. Improve tracking robustness through gating, track confirmation, and lifecycle management — complete.
+4. Integrate OpenCV video ingestion — next.
 5. Integrate a pretrained YOLO detector using ONNX.
 6. Extend evaluation to annotated real-world driving datasets.
 7. Validate the Linux robotics workflow and introduce ROS 2.

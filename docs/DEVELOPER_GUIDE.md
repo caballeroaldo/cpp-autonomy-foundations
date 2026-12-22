@@ -161,6 +161,6 @@ CI passes remain historical evidence for those milestones.
 Tracking robustness is implemented and locally reviewed: a fresh Release build,
 91/91 tests, 14/14 benchmarks, real GIF rendering, and publication audits passed.
 The [current review](TRACKING_ROBUSTNESS_VALIDATION.md) explains the changed metrics
-and the remaining Ubuntu/macOS acceptance steps. The existing workflow discovers
-all 91 tests without changes. Hosted acceptance for this robustness revision is
-still pending; earlier milestone runs do not replace it.
+and completed Ubuntu/macOS acceptance. The user confirmed passing both jobs for
+the robustness milestone, which is now closed. The existing workflow discovers
+all 91 tests without changes. Earlier milestone runs remain separate evidence.

@@ -1,10 +1,10 @@
-# Tracking Robustness — Incremental Implementation
+# Tracking Robustness — Implemented Contract
 
-The design is approved. Steps 1 through 3 (gating, confirmation/lifecycle,
-publication, reporting, and visualization) are implemented and locally validated.
-Step 4's local full-suite run, benchmark review, documentation review, and CI
-configuration verification are complete. Hosted Ubuntu/macOS acceptance remains
-pending. See the [validation and acceptance record](TRACKING_ROBUSTNESS_VALIDATION.md).
+Status: complete and closed. All four steps are complete: gating,
+confirmation/lifecycle, publication/reporting/visualization, and final validation
+and review. The fresh local run passed 91 tests and 14 benchmarks; the user
+confirmed passing Ubuntu and macOS CI jobs for this milestone. See the
+[validation and closure record](TRACKING_ROBUSTNESS_VALIDATION.md).
 
 ## Shared tracker gate
 
@@ -175,4 +175,4 @@ intentionally differ from older milestones; byte-identical historical outputs
 are not an acceptance criterion. The fresh local run passed all 91 tests and 14
 benchmarks, with ten-frame GIF rendering and per-row publication checks. The
 [metric review](TRACKING_ROBUSTNESS_VALIDATION.md) separates diagnostic identity
-behavior from confirmation delay and describes remaining hosted acceptance.
+behavior from confirmation delay and records completed hosted acceptance.

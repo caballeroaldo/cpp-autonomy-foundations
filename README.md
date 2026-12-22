@@ -94,7 +94,7 @@ false positives. Single short-run timings are not performance conclusions.
 - [Historical Audit Benchmark Snapshot](docs/BENCHMARK_RESULTS.md)
 - [Design Decisions](docs/PROJECT_DECISIONS.md)
 - [Roadmap](docs/PROJECT_ROADMAP.md)
-- [Tracking Robustness Progress](docs/TRACKING_ROBUSTNESS.md)
+- [Tracking Robustness Contract](docs/TRACKING_ROBUSTNESS.md)
 
 Development follows the [roadmap](docs/PROJECT_ROADMAP.md). The unified detection
 input contract, text-directory source, and pipeline integration are implemented;
@@ -106,9 +106,10 @@ The tracking robustness design is approved: shared gating, gated Hungarian
 assignment, confirmation, confirmed-first association, and lifecycle rules are
 implemented, along with confirmation-aware publication, reporting, and visualization.
 The fresh local run passed all 91 tests and 14 benchmarks. Metric/documentation
-review and CI configuration verification are complete; hosted Ubuntu/macOS
-acceptance remains pending. See the [review and acceptance steps](docs/TRACKING_ROBUSTNESS_VALIDATION.md).
-Later steps include OpenCV video,
+review and CI configuration verification are complete. The user confirmed passing
+Ubuntu and macOS CI jobs, closing the robustness milestone. See the
+[review and closure record](docs/TRACKING_ROBUSTNESS_VALIDATION.md).
+Next is inspection and design for OpenCV video ingestion, followed by
 YOLO/ONNX inference, real-world evaluation, ROS 2 integration
 on Linux, and CUDA/TensorRT/NVIDIA DRIVE investigation. Those later integrations
 are not implemented.

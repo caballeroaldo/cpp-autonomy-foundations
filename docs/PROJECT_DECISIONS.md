@@ -317,8 +317,9 @@ The policies reject implausible assignments and short-lived candidates while
 preserving established tracks through short gaps. Confirmation introduces latency
 and can hide pre-publication identity changes from published metrics; diagnostic
 histories are therefore reviewed separately. Local validation passed 91 tests
-and 14 benchmarks. Hosted acceptance remains pending. See the
-[contract](TRACKING_ROBUSTNESS.md) and [metric/acceptance review](TRACKING_ROBUSTNESS_VALIDATION.md).
+and 14 benchmarks. The user confirmed passing Ubuntu and macOS CI jobs for
+robustness, completing acceptance and closing the milestone. See the
+[contract](TRACKING_ROBUSTNESS.md) and [metric/closure review](TRACKING_ROBUSTNESS_VALIDATION.md).
 
 ---
 

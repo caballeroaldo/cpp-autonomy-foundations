@@ -72,8 +72,9 @@ The default three-hit confirmation introduces a two-observation publication dela
 which counts as missing observations during evaluation. Lifecycle counts still
 include all internal tracks. The fresh local validation passed all 91 tests and
 14 benchmarks. Benchmark/documentation review and CI configuration verification
-are complete; hosted acceptance remains pending for robustness. See the
-[metric review and acceptance steps](../docs/TRACKING_ROBUSTNESS_VALIDATION.md).
+are complete. The user confirmed passing Ubuntu and macOS CI jobs for robustness,
+closing the milestone. See the
+[metric review and closure record](../docs/TRACKING_ROBUSTNESS_VALIDATION.md).
 
 Each existing track predicts once per frame. Matching corrects the filter;
 unmatched detections create tracks and unmatched tracks age toward deletion.

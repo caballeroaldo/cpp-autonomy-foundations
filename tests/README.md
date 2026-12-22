@@ -20,9 +20,11 @@ fourteen confirmation/lifecycle cases, and nine publication cases; all 91 passed
 The fresh robustness validation also completed all 14 benchmarks and ten-frame
 GIF rendering. Publication rows were audited against diagnostic status/observation
 rows across all experiments. See the
-[metric review and hosted acceptance steps](../docs/TRACKING_ROBUSTNESS_VALIDATION.md).
-The user-confirmed Ubuntu and macOS passes cover the
-previous 60-entry unified detection input milestone. At that milestone, all
+[metric review and closure record](../docs/TRACKING_ROBUSTNESS_VALIDATION.md).
+The user confirmed passing Ubuntu and macOS CI jobs for the current robustness
+milestone, completing cross-platform acceptance of the 91-test workflow. The
+previous 60-entry unified detection input milestone has separate CI evidence.
+At that milestone, all
 14 local benchmarks passed: 79 tracking CSVs were byte-identical to a fresh
 pre-integration run, with unchanged non-timing CSV/Markdown report values. See the
 [interface contract and closure record](../docs/DETECTION_INPUT.md).

@@ -56,5 +56,5 @@ or identical floating-point output across all toolchains.
 No extraction acceptance work remains. At closure, the next roadmap item was a
 unified detection input interface, which has since been
 [completed and accepted](DETECTION_INPUT.md). Tracking robustness is now locally
-reviewed with [hosted acceptance pending](TRACKING_ROBUSTNESS_VALIDATION.md).
+reviewed and [accepted](TRACKING_ROBUSTNESS_VALIDATION.md).
 Video ingestion, detector integration, and robotics work remain later steps.

@@ -1,8 +1,12 @@
 # Tracking Robustness — Benchmark Review and Acceptance
 
-Local validation, benchmark review, documentation review, and CI configuration
-verification are complete. Hosted Ubuntu and macOS acceptance for the robustness
-revision remains pending. Earlier CI passes cover previous milestones.
+Status: complete and closed. Local validation, benchmark review, documentation
+review, CI configuration verification, and cross-platform acceptance are complete.
+The user confirmed passing Ubuntu and macOS CI jobs for the robustness milestone.
+
+Implementation commit: `e647807`. Hosted outcomes are recorded from the user's
+confirmation; run URLs were not supplied. Earlier milestone CI results remain
+separate historical evidence.
 
 ## Validation environment and results
 
@@ -92,7 +96,7 @@ synthetic scenarios; no real-world accuracy or runtime ranking is claimed. Timin
 fields were excluded from comparisons. Historical output byte equality is not
 an acceptance criterion for these intentional policy changes.
 
-## CI verification and remaining acceptance
+## CI verification and completed acceptance
 
 The [workflow](../.github/workflows/ci.yml) remains suitable without edits:
 `ubuntu-latest` and `macos-latest`, platform compiler/Eigen dependencies, Python
@@ -104,21 +108,23 @@ publication entries and visualization. This does not replace a hosted Python 3.1
 run on either platform. CI runs benchmarks but does not perform this saved-baseline
 comparison or diagnostic replay.
 
-To complete acceptance:
+The user confirmed both hosted jobs passed for the robustness implementation:
 
-1. Commit and push the complete robustness implementation, tests, CMake changes,
-   and documentation, including all new untracked files.
-2. Open **Actions → Build, test, and benchmark** for that commit. Push triggers it
-   automatically; [manual execution](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
-   is also available for a selected branch when the workflow exists on the default branch.
-3. Require both Ubuntu and macOS jobs to pass: Release build, **91/91 tests**,
-   **14/14 benchmarks**, GIF rendering, and the tracked-file check. A prior
-   60-test interface run does not accept this revision.
-4. Record the commit SHA and run URL/results, then close the robustness milestone
-   in this record and the roadmap. If code changes to resolve CI, rerun both jobs
-   for the new revision and repeat affected local validation.
+| Acceptance check | Result |
+| --- | --- |
+| Ubuntu CI | Passed, user-confirmed |
+| macOS CI | Passed, user-confirmed |
+| Full local regression suite | 91/91 passed |
+| Local benchmark experiments | 14/14 passed |
+| Real GIF rendering and publication audits | Passed |
+| Documentation and CI configuration review | Complete |
 
-The current checkout contains pending implementation/documentation changes.
-During this review, production code, tests, build configuration, and workflow
-contents were preserved; only documentation was updated. Hosted acceptance remains
-the outstanding condition before the next roadmap item, OpenCV video ingestion.
+The accepted workflow covers Release builds, the 91-test profile, all 14 benchmark
+experiments, real GIF rendering, and the tracked-file cleanliness check. Its hosted
+passes complete the outstanding acceptance condition; the saved-baseline and
+diagnostic comparisons remain local evidence.
+
+All four robustness steps are complete, and no acceptance work remains. The next
+roadmap item is to inspect and design OpenCV video ingestion. That design and
+implementation have not begun. Future work should preserve the confirmed-history
+publication contract and the distinction between diagnostic and published metrics.

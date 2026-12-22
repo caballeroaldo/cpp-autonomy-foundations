@@ -90,7 +90,8 @@ and confirmation-aware publication are implemented. See
 [tracking robustness](../docs/TRACKING_ROBUSTNESS.md).
 The fresh full suite and all benchmarks pass locally; the
 [metric review](../docs/TRACKING_ROBUSTNESS_VALIDATION.md) explains confirmation
-delay, remaining diagnostic switches, and pending hosted acceptance.
+delay and remaining diagnostic switches, and records user-confirmed passing
+Ubuntu/macOS CI jobs. Tracking robustness is complete and closed.
 Evaluation uses a separate inclusive distance
 gate of 25 position units and one-to-one matching. These thresholds are different
 policies; the evaluator does not change the tracker.
