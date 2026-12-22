@@ -152,9 +152,15 @@ No ROS 2 or detector integration is included in the audit.
 
 The unified detection input interface is now implemented and integrated, with
 60 passing local tests and unchanged benchmark outputs/non-timing metrics. Its
-documentation and CI configuration review are complete, but hosted acceptance
-for this revision remains pending. The workflow already discovers the new source
-tests; no workflow edit is required. Follow the
-[input contract and acceptance guide](DETECTION_INPUT.md) to complete both jobs
-and record the accepted revision. Earlier audit/extraction CI passes remain
-historical evidence for those milestones.
+documentation and CI configuration review are complete. The user confirmed
+passing Ubuntu and macOS CI jobs for the interface, completing acceptance and
+closing the milestone. No workflow edit was required. See the
+[input contract and closure record](DETECTION_INPUT.md). Earlier audit/extraction
+CI passes remain historical evidence for those milestones.
+
+Tracking robustness is implemented and locally reviewed: a fresh Release build,
+91/91 tests, 14/14 benchmarks, real GIF rendering, and publication audits passed.
+The [current review](TRACKING_ROBUSTNESS_VALIDATION.md) explains the changed metrics
+and the remaining Ubuntu/macOS acceptance steps. The existing workflow discovers
+all 91 tests without changes. Hosted acceptance for this robustness revision is
+still pending; earlier milestone runs do not replace it.

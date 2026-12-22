@@ -20,6 +20,14 @@ CostMatrix buildCostMatrix(
     const std::vector<Point>& predictedPositions,
     const std::vector<Point>& detections);
 
+// Tracker policy: shared inclusive gate, maximum valid match cardinality, then
+// minimum squared distance. Both sides may remain unmatched, even for square
+// inputs. Returned distances use the original coordinate units, not solver costs.
+std::vector<Association> gatedHungarianAssignment(
+    const std::vector<Point>& predictedPositions,
+    const std::vector<Point>& detections,
+    double maxAssociationDistanceSquared);
+
 //--------------------------------------------------
 // Hungarian Solver
 //--------------------------------------------------

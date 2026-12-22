@@ -36,7 +36,7 @@ parsing through the existing `loadFrame()`, with direct tests. Main constructs
 the text source and consumes owned frames through `DetectionSource&`; discovery
 and parsing are no longer part of main's frame-update loop. The
 [detection input contract](DETECTION_INPUT.md) defines ownership, EOF, errors,
-and the remaining CI acceptance steps.
+and completed cross-platform acceptance.
 
 The extraction's result types, integration, and dedicated direct tracker unit
 tests are implemented. The tests link `tracking_core` and cover lifecycle,
@@ -51,7 +51,7 @@ user-confirmed passing Ubuntu and macOS CI jobs. See the
 ```text
 Numbered detection files -> TextDirectoryDetectionSource -> DetectionFrame
                         -> main -> MultiObjectTracker -> histories/frame states
-Ground-truth CSV + observation histories -> independent evaluation
+Ground-truth CSV + published confirmed observations -> independent evaluation
 Evaluation + tracker metrics -> per-experiment reports
 Histories/frame states -> trajectory/frame CSVs
 Completed experiment reports -> successful-report manifest
@@ -87,12 +87,24 @@ transaction across an experiment directory. Runs sharing a directory are seriali
 Fixed synthetic inputs and configuration support regression comparisons. Floating
 point results can vary with compiler/Eigen versions; runtime measurements vary
 between runs. The ten-frame scenarios do not establish large-scale or real-world
-performance. Tracker Hungarian currently lacks the Greedy distance gate, so their
-comparison includes that policy difference.
+performance. Both tracker methods now use shared inclusive distance gating;
+Hungarian maximizes permitted cardinality and then minimizes distance, while
+Greedy retains its detection-order policy. Historical benchmark snapshots predate
+this change; see [tracking robustness](TRACKING_ROBUSTNESS.md).
 
-[Current development](PROJECT_ROADMAP.md) is the unified detection input interface;
+[The unified detection input milestone](DETECTION_INPUT.md) is complete and closed;
 its contract, text-directory source, and pipeline integration are implemented.
 All 60 local tests and 14 benchmarks passed with unchanged tracking outputs and
 non-timing metrics. Documentation review and CI configuration verification are
-complete; hosted Ubuntu/macOS acceptance remains pending.
+complete, and the user confirmed passing Ubuntu and macOS CI jobs for the interface.
+The [current roadmap step](PROJECT_ROADMAP.md) is tracking robustness. Shared gating,
+the gated Hungarian wrapper, confirmation, confirmed-first association, and
+lifecycle rules are implemented. Track snapshots include status and confirmation
+time. Main evaluates/exports `confirmedTracks()`, which excludes tentative and
+pre-confirmation observations. All candidates remain in diagnostic histories and
+frame states, with status captured per frame. Reports include lifecycle counters
+and policy configuration; visualization supports statuses and empty publication.
+The fresh local run passed all 91 tests and 14 benchmarks. Benchmark/documentation
+review and CI configuration verification are complete; hosted acceptance remains
+pending. See the [metric review](TRACKING_ROBUSTNESS_VALIDATION.md).
 OpenCV, YOLO/ONNX, ROS 2, CUDA, TensorRT, and NVIDIA DRIVE are not integrated.

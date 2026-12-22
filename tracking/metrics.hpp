@@ -5,6 +5,10 @@ struct TrackerMetrics {
     // Tracking 
     int tracksCreated = 0;
     int tracksDeleted = 0;
+    // Unique tracks confirmed (including immediate births), and candidates
+    // deleted before confirmation. Created/deleted totals include both statuses.
+    int tracksConfirmed = 0;
+    int tentativeTracksDeleted = 0;
     int successfulAssociations = 0;
     // Existing track/frame pairs without a detection match, including empty frames.
     int missedAssociations = 0;

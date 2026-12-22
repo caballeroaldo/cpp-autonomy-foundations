@@ -14,7 +14,7 @@ void exportFrameData(
             << "pred_x,pred_y,"
             << "x,y,"
             << "vel_x,vel_y,"
-            << "prediction_error,state\n";
+            << "prediction_error,state,track_status\n";
 
         for (const FrameRecord& record : frameRecords)
         {
@@ -33,7 +33,8 @@ void exportFrameData(
 
                 << record.predictionError << ","
                 << (record.state == FrameState::Created ? "created" :
-                    record.state == FrameState::Matched ? "matched" : "predicted")
+                    record.state == FrameState::Matched ? "matched" : "predicted") << ","
+                << (record.trackStatus == TrackStatus::Confirmed ? "confirmed" : "tentative")
                 << "\n";
         }
 

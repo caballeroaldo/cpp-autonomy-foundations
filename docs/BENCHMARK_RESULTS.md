@@ -1,5 +1,9 @@
 # Benchmark Results — Audit Snapshot
 
+For current robustness results and changed publication semantics, see the
+[robustness benchmark review](TRACKING_ROBUSTNESS_VALIDATION.md). The table here
+remains the historical audit snapshot.
+
 This snapshot uses evaluation semantics v2 after all five audit repair steps.
 Environment: macOS ARM64, AppleClang 17.0.0, CMake 4.4.3, Eigen 5.0.1, Release
 build. All seven ten-frame datasets completed under both association methods.
@@ -39,8 +43,10 @@ penalize false positives. See the [evaluation contract](EVALUATION_METRICS.md).
 Missed associations count existing track/frame pairs with no matched detection,
 including prediction-only intervals; see the [frame contract](PIPELINE_WORKFLOW.md).
 
-Tracker Greedy uses a squared-distance gate of 1000; tracker Hungarian currently
-has no gate. Evaluation applies its separate inclusive 25-unit gate to both. This
+At the time of this snapshot, tracker Greedy used a squared-distance gate of 1000
+and tracker Hungarian had no gate. The current tracker now gates both methods;
+see [tracking robustness](TRACKING_ROBUSTNESS.md). Evaluation applies its separate
+inclusive 25-unit gate to both. This
 comparison includes those association-policy differences. Prediction errors,
 creation/deletion counts, and per-run runtimes are available in each current
 `<build>/output/*/*/benchmark_report.csv` and the aggregate CSV. These are short,

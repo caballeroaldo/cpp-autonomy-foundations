@@ -89,25 +89,27 @@ int runPipeline(int argc, char** argv) {
         #endif
     }
 
-    const auto allTracks = tracker.allTracks();
+    const auto publishedTracks = tracker.confirmedTracks();
     const auto& metrics = tracker.metrics();
     BenchmarkReport report;
     auto datasetPath = fs::path(frameFolder).lexically_normal();
     if (datasetPath.filename().empty()) datasetPath = datasetPath.parent_path();
     report.datasetName = datasetPath.filename().string();
     report.associationMethod = config.associationMethod;
-    report.evaluation = evaluateTracking(groundTruth, allTracks);
+    report.evaluation = evaluateTracking(groundTruth, publishedTracks);
     report.trackerMetrics = metrics;
+    report.trackerConfig = config;
     report.totalAssociationRuntimeMs = totalAssociationRuntimeMs;
     report.processedAssociationFrames = processedAssociationFrames;
 
     fs::create_directories(outputDirectory);
     removeStaleRunArtifacts(outputDirectory);
-    exportTrackHistories(allTracks, outputDirectory.string());
+    exportTrackHistories(publishedTracks, outputDirectory.string());
     exportFrameData(frameRecords, (outputDirectory / "frame_data.csv").string());
     exportEvaluationReport(report, outputDirectory.string());
     exportBenchmarkReportCsv(report, outputDirectory.string()); // Publish completion last.
-    std::cout << "\nFinal Summary\nTotal tracks remaining: " << tracker.activeTrackCount() << '\n';
+    std::cout << "\nFinal Summary\nActive tracks (including tentative): " << tracker.activeTrackCount() << '\n';
+    std::cout << "Published tracks (completed and active): " << publishedTracks.size() << '\n';
     printTrackerMetrics(metrics);
     std::cout << "Total Association Runtime (ms): " << totalAssociationRuntimeMs << '\n';
     std::cout << "Average Association Time (ms): "

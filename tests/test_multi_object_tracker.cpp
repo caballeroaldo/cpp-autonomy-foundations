@@ -26,6 +26,8 @@ namespace {
     void requireMetrics(const TrackerMetrics& actual, const TrackerMetrics& expected) {
         require(actual.tracksCreated == expected.tracksCreated &&
                 actual.tracksDeleted == expected.tracksDeleted &&
+                actual.tracksConfirmed == expected.tracksConfirmed &&
+                actual.tentativeTracksDeleted == expected.tentativeTracksDeleted &&
                 actual.successfulAssociations == expected.successfulAssociations &&
                 actual.missedAssociations == expected.missedAssociations &&
                 actual.predictionSamples == expected.predictionSamples, "Tracker counters differ");
@@ -39,7 +41,8 @@ namespace {
         for (std::size_t i = 0; i < actual.size(); ++i) {
             const auto& a = actual[i];
             const auto& e = expected[i];
-            require(a.id == e.id && a.missedFrames == e.missedFrames &&
+            require(a.id == e.id && a.status == e.status && a.confirmedAtFrame == e.confirmedAtFrame &&
+                    a.missedFrames == e.missedFrames &&
                     a.history.size() == e.history.size(), "Track identity, misses, or history length differs");
             requirePoint(a.position, e.position, "Track position");
             requirePoint(a.predictedPosition, e.predictedPosition, "Track prediction");
@@ -114,6 +117,7 @@ namespace {
                 completed[0].missedFrames == 2, "Expiry retains observations without predicted history");
         TrackerMetrics expected;
         expected.tracksCreated = 1;
+        expected.tracksConfirmed = 1;
         expected.tracksDeleted = 1;
         expected.successfulAssociations = 1;
         expected.missedAssociations = 3;
@@ -271,6 +275,14 @@ namespace {
 
     void testConfiguration() {
         TrackerConfig config;
+        for (int hits : {0, -1}) {
+            config.minConsecutiveHits = hits;
+            requireInvalid([&] { MultiObjectTracker tracker(config); }, "Confirmation threshold must be positive");
+        }
+        config = {};
+        config.tentativeMaxMissedFrames = -1;
+        requireInvalid([&] { MultiObjectTracker tracker(config); }, "Tentative miss limit must be nonnegative");
+        config = {};
         config.maxMissedFrames = -1;
         requireInvalid([&] { MultiObjectTracker tracker(config); }, "Negative miss limit must fail");
         config = {};
@@ -291,12 +303,10 @@ namespace {
             MultiObjectTracker tracker(config);
             tracker.processFrame(0, {{0, 0}});
             const auto matched = tracker.processFrame(1, {{0, 0}});
-            // Greedy's existing gate is strict; Hungarian does not use the gate.
-            const bool greedy = method == AssociationMethod::Greedy;
-            require(matched.matches.size() == (greedy ? 0u : 1u), "Zero gate preserves association policy");
-            require(matched.deletedTrackIds == (greedy ? std::vector<int>{0} : std::vector<int>{}),
-                    "Unmatched track expires with zero miss limit");
-            require(tracker.processFrame(2, {}).deletedTrackIds == std::vector<int>{greedy ? 1 : 0},
+            require(matched.matches.size() == 1 && matched.matches[0].trackId == 0,
+                    "Shared zero gate permits coincident detections");
+            require(matched.deletedTrackIds.empty(), "A matched track must not expire");
+            require(tracker.processFrame(2, {}).deletedTrackIds == std::vector<int>{0},
                     "Zero miss limit is valid");
         }
     }
@@ -314,6 +324,9 @@ int main(int argc, char** argv) {
             const std::string method = argv[2];
             require(method == "greedy" || method == "hungarian", "Unknown association method");
             TrackerConfig config;
+            // These established-track/API regressions isolate confirmation from
+            // the behavior under test. Default confirmation has dedicated cases.
+            config.minConsecutiveHits = 1;
             config.associationMethod = method == "greedy" ? AssociationMethod::Greedy : AssociationMethod::Hungarian;
             if (name == "lifecycle") testLifecycle(config);
             else if (name == "empty_frames") testEmptyFrames(config);

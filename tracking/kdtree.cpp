@@ -98,7 +98,8 @@ KDItem nearestNeighbor(Node* root, const Point& query, const std::vector<bool>& 
     }
 
     KDItem best = {{0, 0}, -1};
-    double bestDist = std::numeric_limits<double>::max();
+    // A finite distance equal to double's maximum is still a valid candidate.
+    double bestDist = std::numeric_limits<double>::infinity();
 
     return nearestNeighborHelper(root, query, best, bestDist, trackUsed);
 }

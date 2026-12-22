@@ -25,19 +25,27 @@ and malformed/nonfinite values produce a diagnostic and a nonzero exit status.
 For each frame, existing tracks predict forward once. Matching updates the filter
 and records an observation. An unmatched track retains its predicted state,
 increments its missed-frame count, and adds one to `MissedAssociations`. New tracks
-do not count as missed associations in their creation frame. A track expires when
-its count **exceeds** `maxMissedFrames`: the default of three allows three missed
-frames and deletes the track on the fourth. Empty frames follow this same process,
+do not count as missed associations in their creation frame. Tracks start tentative
+and confirm after three consecutive observations including birth. A tentative
+track expires when misses **exceed** `tentativeMaxMissedFrames` (default zero:
+delete on first miss). Tentative misses reset the hit streak. Confirmed tracks
+retain confirmation and expire when misses **exceed** `maxMissedFrames`: the
+default of three allows three missed frames and deletes the track on the fourth.
+Confirmed tracks associate first, then tentative tracks use remaining detections.
+Empty frames follow this same process,
 including leading, trailing, and completely empty sequences.
 
 Prediction-only states never enter `track.history` or `track_*.csv`, so they do not
-earn observation-based evaluation credit. Association timing covers only solver
-calls with nonempty inputs on both sides, using a monotonic clock; method-label
+earn observation-based evaluation credit. Association timing covers association
+method calls with nonempty inputs on both sides, including gating and matrix
+construction, using a monotonic clock. Both status-pass runtimes are summed, with
+at most one processed-association-frame count per input frame; method-label
 printing is outside the timed region.
 
 ## Frame exports
 
-`frame_data.csv` retains its existing numeric fields and appends a `state` column:
+`frame_data.csv` retains its numeric fields and `state` column, and appends
+`track_status` independently of observation state:
 
 | State | Position and velocity | Prediction error |
 | --- | --- | --- |
@@ -48,7 +56,24 @@ printing is outside the timed region.
 A predicted row is emitted for each unmatched track/frame, including the frame in
 which that track expires. No rows follow its deletion. A frame with no active
 tracks and no detections emits no state rows. The Python plotter distinguishes these states with markers and labels and accepts
-legacy CSVs without a state column as matched-observation rows.
+legacy CSVs without a state column as matched-observation rows. Missing legacy
+status is treated as confirmed. New rows explicitly retain their tentative or
+confirmed status at that frame; later confirmation does not rewrite earlier rows.
+
+## Confirmed publication
+
+Main evaluates and exports `confirmedTracks()`, which includes completed and active
+confirmed tracks but only observations at or after each confirmation frame.
+Tentative histories remain available through `allTracks()` and diagnostic frame
+CSV rows. `track_<id>.csv` retains the `frame,x,y` schema. No trajectory file is
+written for a never-confirmed track; zero confirmations is a valid completed run.
+Old trajectory files are removed on rerun even if the new publication is empty.
+
+Reports identify `PublicationPolicy=confirmed_from_confirmation`, effective gate
+and hit/miss limits, `TracksConfirmed`, and `TentativeTracksDeleted`. Other tracker
+counters/errors remain totals over all internal tracks. Evaluation includes
+confirmation delay as missing observations. The source/evaluator's matching
+algorithm is unchanged; only the histories supplied by main are selected.
 
 ## Experiment completion and freshness
 

@@ -1,8 +1,11 @@
 # Unified Detection Input
 
-Implementation, local regression comparisons, documentation review, and CI
-configuration verification are complete. Ubuntu and macOS acceptance for this
-interface remains pending; the earlier CI passes covered the tracker extraction.
+Status: complete and closed. Implementation, local regression comparisons,
+documentation review, and CI configuration verification are complete. The user
+confirmed passing Ubuntu and macOS CI jobs for this interface.
+
+The implementation is recorded in commit `ee94eaa`. Hosted results are recorded
+from the user's confirmation; run URLs were not supplied.
 
 ## Contract and ownership
 
@@ -66,7 +69,7 @@ The contract header has no Eigen or OpenCV dependency. The text source and parse
 are compiled into the pipeline and the concrete source test target; they are not
 part of `tracking_core`. No video reader or object detector is implemented here.
 
-## Validation and remaining acceptance
+## Validation and completed acceptance
 
 The local Release build passed all 60 tests, including five in-memory contract
 cases, nine text-directory source cases, and visualization integration. All 14
@@ -83,21 +86,26 @@ cleanliness check. Its configure command was verified locally, discovering all
 configuration check used the existing local Python environment; it does not
 substitute for either hosted job. No workflow changes were required.
 
-To complete acceptance:
+Cross-platform acceptance is complete:
 
-1. Commit and push the complete interface, adapter, integration, tests, CMake,
-   and documentation changes, including the currently untracked new files.
-2. Open **Actions → Build, test, and benchmark** for that commit. Push triggers
-   the workflow; [manual execution](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
-   is also available for a selected branch when the workflow is on the default branch.
-3. Require both matrix jobs to pass: Release build, 60/60 tests, 14/14 benchmark
-   experiments, GIF rendering, and the tracked-file check. The 14 detection-input
-   cases must be present, so an older 46-test run does not establish acceptance.
-4. Record the commit SHA and run URL/results, then update the roadmap and this
-   status to closed. If code changes to fix CI, rerun both jobs for the new revision
-   and repeat affected local checks.
+| Check | Result |
+| --- | --- |
+| Ubuntu CI for the unified detection input interface | Passed, user-confirmed |
+| macOS CI for the unified detection input interface | Passed, user-confirmed |
+| Full local test profile | 60/60 passed, including 14 detection-input cases |
+| Local benchmark experiments | 14/14 passed |
+| Tracking CSVs against fresh pre-integration baseline | 79/79 byte-identical |
+| Non-timing CSV/Markdown report values | Identical |
+
+The accepted workflow covers Release builds, the 60-test profile, all 14 benchmark
+experiments, GIF rendering, and the tracked-file check. These results are for the
+interface milestone, separate from the earlier tracker-extraction acceptance.
 
 CI executes the benchmarks but does not compare against the saved local baseline.
 The exact-output comparison above is local evidence, not a claim that different
-compilers or Eigen versions produce identical floating-point text. Tracking
-robustness is the next roadmap item after this interface is accepted.
+compilers or Eigen versions produce identical floating-point text.
+
+No interface acceptance work remains. At closure, tracking robustness was the
+next roadmap item. Its implementation and local review are now complete; see the
+[robustness validation record](TRACKING_ROBUSTNESS_VALIDATION.md) for changed
+metrics and remaining hosted acceptance. The milestones have separate CI evidence.

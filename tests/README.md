@@ -15,30 +15,30 @@ ctest --test-dir build --output-on-failure
 ./build/bin/benchmark_runner
 ```
 
-The full profile contains 60 CTest entries, including 11 direct tracker cases,
-five detection-source contract cases, and nine text-directory source cases;
-all 60 passed locally. The user-confirmed Ubuntu and macOS CI passes apply to the
-earlier 46-entry extraction suite. At extraction closure, all 14 benchmark
-experiments passed locally, with
-79 tracking CSVs byte-identical to the pre-extraction baseline and unchanged
-non-timing report values. Detection-input integration also passed all 60 local
-tests and all 14 benchmarks: 79 tracking CSVs were byte-identical to a fresh
+The full profile contains 91 CTest entries, including eight gating regressions,
+fourteen confirmation/lifecycle cases, and nine publication cases; all 91 passed locally.
+The fresh robustness validation also completed all 14 benchmarks and ten-frame
+GIF rendering. Publication rows were audited against diagnostic status/observation
+rows across all experiments. See the
+[metric review and hosted acceptance steps](../docs/TRACKING_ROBUSTNESS_VALIDATION.md).
+The user-confirmed Ubuntu and macOS passes cover the
+previous 60-entry unified detection input milestone. At that milestone, all
+14 local benchmarks passed: 79 tracking CSVs were byte-identical to a fresh
 pre-integration run, with unchanged non-timing CSV/Markdown report values. See the
-[extraction closure record](../docs/MULTI_OBJECT_TRACKER_EXTRACTION.md).
+[interface contract and closure record](../docs/DETECTION_INPUT.md).
 No known failures are disabled or marked as expected failures. The earlier
 [audit record](../docs/V1_AUDIT.md) retains the audit's 35-entry validation history.
-CI configuration verification for the current interface discovered all 60 tests;
-hosted acceptance remains pending. Follow the
-[acceptance steps](../docs/DETECTION_INPUT.md) for the new revision.
+The [tracker extraction record](../docs/MULTI_OBJECT_TRACKER_EXTRACTION.md) retains
+its separate 46-entry validation history.
 
 ## Profiles
 
 | Configuration | Discovered CTest entries | Dependencies |
 | --- | ---: | --- |
 | `BUILD_TESTING=OFF` | 0 | C++ compiler, CMake, Eigen |
-| Tests on, Python unavailable | 38 | C++ compiler, CMake, Eigen; CMake warns about omissions |
-| Default tests with Python 3.10+ | 59 | Above plus Python standard library |
-| `AUTONOMY_TEST_VISUALIZATION=ON` | 60 | Above plus `requirements.txt`; missing packages fail configuration |
+| Tests on, Python unavailable | 67 | C++ compiler, CMake, Eigen; CMake warns about omissions |
+| Default tests with Python 3.10+ | 90 | Above plus Python standard library |
+| `AUTONOMY_TEST_VISUALIZATION=ON` | 91 | Above plus `requirements.txt`; missing packages fail configuration |
 
 Filter tests with `ctest --test-dir build -L baseline`, `-L regression`, or
 `-L python`, adding `--output-on-failure`. The six original component entries keep
@@ -55,6 +55,11 @@ ctest --test-dir build -L tracker --output-on-failure
 `test_multi_object_tracker` links only `tracking_core`. Five cases run separately
 for Greedy and Hungarian, with one additional constructor-configuration case.
 Failures report the case through CTest and the failed assertion on stderr.
+
+`test_tracker_confirmation` adds seven cases per association method. Run its
+14 entries with `ctest --test-dir build -L confirmation --output-on-failure`.
+The existing established-track tests explicitly use immediate confirmation;
+new lifecycle cases and pipeline fixtures exercise the three-hit default.
 
 Run all detection-input cases with:
 
@@ -74,6 +79,24 @@ malformed input, duplicate/missing numbers, and completion-marker invalidation.
 
 ## Coverage
 
+- Publication: confirmation-frame cutoffs without backfilling, completed/active
+  confirmed histories, snapshot independence, causal frame status, lifecycle
+  counter/reset behavior, configuration/policy reporting, aggregate field retention,
+  evaluation misses during confirmation delay, zero confirmations, and stale-file
+  removal. Run nine focused entries with `-L publication`. The rendering integration
+  additionally checks tentative/confirmed labels, legend/opacity, valid empty
+  trajectory PNGs, and tentative-only GIFs.
+- Confirmation and lifecycle: stable birth/confirmation IDs and confirmation time,
+  default and configurable tentative grace, streak resets, confirmed recovery and
+  expiry boundaries, confirmed-first competition, both-pass index mapping, one
+  prediction/correction per track/frame, reset, copied configuration, and invalid
+  new limits. Snapshot comparisons include status and confirmation time.
+- Shared tracker gating: inclusive and zero thresholds, forbidden/unmatched
+  square assignments, rectangular and empty sides, original-unit distances,
+  finite large costs, overflow rejection, invalid inputs, and tracker integration.
+  The gated Hungarian wrapper is compared with exhaustive partial-match enumeration
+  for 1,200 seeded geometric cases. Run these eight entries with `-L gating`;
+  see [the algorithm contract](../docs/TRACKING_ROBUSTNESS.md).
 - Text-directory source: numeric ordering across filename widths, preserved
   fractional coordinates and detection order, empty/whitespace-only frames,
   persistent EOF, owned results, invalid/oversized names, duplicate and missing
@@ -114,7 +137,7 @@ malformed input, duplicate/missing numbers, and completion-marker invalidation.
   manifests, failed publication, and real pipeline/dataset/output paths containing
   spaces and apostrophes. Fake children control process-failure cases; a separate
   path test executes all 14 real experiments.
-- Eight standard-library Python unit cases for annotation bounds, noise
+- Ten standard-library Python unit cases for annotation bounds, noise
   repeatability, invalid arguments, shorter reruns, CSV states, numeric track IDs,
   completion markers, and import side effects.
 - Optional headless integration: real pipeline data, observation trajectories,

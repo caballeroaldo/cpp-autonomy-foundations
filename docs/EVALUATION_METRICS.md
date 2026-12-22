@@ -89,6 +89,16 @@ sentinel can never count as a preserved identity.
 
 ## Interpretation and compatibility
 
+The current pipeline passes `confirmedTracks()` to this unchanged evaluator.
+Only observations from the confirmation frame onward are eligible. Earlier
+tentative observations remain diagnostic data, so confirmation delay counts as
+missed ground truth; predictions also receive no observation credit. With three
+hits required and observations on frames 1–3, publication begins at frame 3 and
+preservation is 1/3 for that stationary three-frame example. Reports identify
+this input-selection policy as `confirmed_from_confirmation`. The standalone
+evaluator still evaluates whichever valid track histories its caller supplies.
+See [tracking robustness](TRACKING_ROBUSTNESS.md).
+
 Evaluation gating is separate from tracker association gating. This change does
 not alter tracker association, Kalman state estimates, lifecycle handling, or the
 tracker's prediction-error and missed-association counters. Prediction error is
@@ -96,8 +106,9 @@ computed by the tracker against detections; it is not ground-truth localization
 error. The missed-association counter is defined by the
 [frame-processing contract](PIPELINE_WORKFLOW.md).
 
-The four report field names and CSV layout are retained. Their definitions now
-follow this contract. Earlier reports used independent nearest-track matching,
+The four evaluation report field names and their definitions follow this contract;
+lifecycle/configuration columns are appended separately by the current report
+exporters. Earlier reports used independent nearest-track matching,
 first-match identity anchoring, adjacent-record switch counting that lost identity
 across misses, and continuity that allowed identity changes within a run.
 Checked-in data under `output/` and `perception_pipeline/output/` predates v2 and

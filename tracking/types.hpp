@@ -1,5 +1,6 @@
 #ifndef TYPES_HPP
 #define TYPES_HPP
+#include <optional>
 #include <vector>
 
 
@@ -16,6 +17,8 @@ struct Observation {
     
 };
 
+enum class TrackStatus { Tentative, Confirmed };
+
 struct Track {
     int id;
     Point position;
@@ -23,6 +26,8 @@ struct Track {
     Point velocity;
     int missedFrames;
     std::vector<Observation> history;
+    TrackStatus status = TrackStatus::Tentative;
+    std::optional<int> confirmedAtFrame;
 };
 
 #endif

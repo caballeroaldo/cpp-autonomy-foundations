@@ -59,11 +59,12 @@ def pipeline(args, root, folder, output=None, method="greedy"):
 
 
 def empty_frame_lifecycle(args, root):
-    folder = dataset(root, ["0 0\n", "", "", "", "", "0 0\n"])
+    folder = dataset(root, ["0 0\n"] * 3 + [""] * 4 + ["0 0\n"])
     report = rows(pipeline(args, root, folder) / "benchmark_report.csv")[0]
     require(int(report["TracksDeleted"]) == 1 and int(report["TracksCreated"]) == 2,
             "Four empty frames must expire the old track before the next detection; "
             f"created={report['TracksCreated']}, deleted={report['TracksDeleted']}")
+    require(int(report["MissedAssociations"]) == 4, "Confirmed track must survive three misses and expire on fourth")
 
 
 def empty_frame_prediction(args, root):
@@ -93,8 +94,8 @@ def frame_export_births(args, root):
 
 
 def stale_trajectories(args, root):
-    first = dataset(root, ["0 0\n100 100\n"], "two_tracks")
-    second = dataset(root, ["0 0\n"], "one_track")
+    first = dataset(root, ["0 0\n100 100\n"] * 3, "two_tracks")
+    second = dataset(root, ["0 0\n"] * 3, "one_track")
     output = pipeline(args, root, first)
     require(len(list(output.glob("track_*.csv"))) == 2, "Setup must export two tracks")
     (output / "tracker_frame_02.png").write_bytes(b"old plot")
@@ -129,8 +130,9 @@ def numeric_frame_order(args, root):
         with (folder / f"frame_{frame:02d}.txt").open("a") as stream:
             stream.write(f"{1000 * frame} 1000\n")
     output = pipeline(args, root, folder)
-    observed = sorted(float(row["x"]) for path in output.glob("track_*.csv")
-                      for row in rows(path) if int(row["frame"]) == 11)
+    # Diagnostic observation rows retain the deliberately unconfirmed extra points.
+    observed = sorted(float(row["x"]) for row in rows(output / "frame_data.csv")
+                      if int(row["frame"]) == 11 and row["state"] != "predicted")
     require(observed == [0.0, 11000.0],
             f"Processing frame 11 must read frame_11.txt, not frame_100.txt; got {observed}")
 
@@ -180,8 +182,11 @@ def empty_frame_boundaries(args, root):
     cases = [
         (['', '', '0 0\n'], 1, 0, 0),
         (['', '  \n\t\n'], 0, 0, 0),
-        (['0 0\n', '', ''], 1, 0, 2),
-        (['0 0\n', '', '', '', '0 0\n'], 1, 0, 3),
+        (['0 0\n', '', ''], 1, 1, 1),
+        (['0 0\n', '', '', '', '0 0\n'], 2, 1, 1),
+        (['0 0\n'] * 3 + ['', ''], 1, 0, 2),
+        (['0 0\n'] * 3 + ['', '', '', '0 0\n'], 1, 0, 3),
+        (['0 0\n'] * 3 + ['', '', '', '', '0 0\n'], 2, 1, 4),
     ]
     for method in ('greedy', 'hungarian'):
         for index, (frames, created, deleted, missed) in enumerate(cases):
@@ -197,9 +202,51 @@ def empty_frame_boundaries(args, root):
                     'Frame states must distinguish measurements from predictions')
             predicted = [row for row in records if row['state'] == 'predicted']
             require(len(predicted) == missed, 'Every unmatched track/frame must export exactly one predicted state')
-            histories = [row for path in output.glob('track_*.csv') for row in rows(path)]
-            require(len(histories) == sum(bool(frame.strip()) for frame in frames),
-                    'Prediction-only frames must not enter measurement histories')
+            histories = {(int(row['frame']), int(path.stem[6:]), float(row['x']), float(row['y']))
+                         for path in output.glob('track_*.csv') for row in rows(path)}
+            eligible = {(int(row['frame']), int(row['track_id']), float(row['x']), float(row['y']))
+                        for row in records if row['state'] != 'predicted' and row['track_status'] == 'confirmed'}
+            require(histories == eligible,
+                    'Trajectories must contain exactly confirmed observation rows, never predictions or earlier candidates')
+
+
+def confirmed_publication(args, root):
+    for method in ('greedy', 'hungarian'):
+        case = root / method
+        case.mkdir()
+        folder = dataset(case, ['0 0\n'] * 4 + [''])
+        output = pipeline(args, case, folder, method=method)
+        report = rows(output / 'benchmark_report.csv')[0]
+        require([int(row['frame']) for row in rows(output / 'track_0.csv')] == [3, 4],
+                'Published trajectory must start at confirmation and exclude the coasting frame')
+        require(float(report['IdentityPreservationRate']) == 40.0,
+                'Unpublished confirmation delay and prediction-only frames remain evaluation misses')
+        for key, expected in {'TracksConfirmed': '1', 'TentativeTracksDeleted': '0',
+                              'MinConsecutiveHits': '3', 'TentativeMaxMissedFrames': '0', 'MaxMissedFrames': '3',
+                              'MaxAssociationDistanceSquared': '1000', 'PublicationPolicy': 'confirmed_from_confirmation'}.items():
+            require(report[key] == expected, f'Incorrect publication report field {key}')
+        records = rows(output / 'frame_data.csv')
+        require([row['track_status'] for row in records] == ['tentative', 'tentative', 'confirmed', 'confirmed', 'confirmed'],
+                'Frame status must reflect that time rather than final track status')
+        require(records[-1]['state'] == 'predicted', 'Confirmation and prediction are distinct metadata')
+
+
+def tentative_publication(args, root):
+    for method in ('greedy', 'hungarian'):
+        case = root / method
+        case.mkdir()
+        confirmed = dataset(case, ['0 0\n'] * 3, 'confirmed')
+        output = pipeline(args, case, confirmed, method=method)
+        require((output / 'track_0.csv').exists(), 'Set up stale published trajectory')
+        tentative = dataset(case, ['0 0\n', '', '100 0\n'], 'tentative')
+        pipeline(args, case, tentative, output=output, method=method)
+        report = rows(output / 'benchmark_report.csv')[0]
+        require(not list(output.glob('track_*.csv')), 'Zero-confirmation rerun must remove stale published trajectories')
+        require(report['TracksCreated'] == '2' and report['TracksConfirmed'] == '0' and
+                report['TentativeTracksDeleted'] == '1' and float(report['IdentityPreservationRate']) == 0.0,
+                'Tentative-only sequence is a completed run with zero published tracks')
+        require(all(row['track_status'] == 'tentative' for row in rows(output / 'frame_data.csv')),
+                'Rejected and live candidates remain diagnostic')
 
 
 def numbered_frame_errors(args, root):
@@ -361,6 +408,8 @@ def main():
         "empty_frame_prediction": empty_frame_prediction,
         "missed_associations": missed_associations,
         "frame_export_births": frame_export_births,
+        "confirmed_publication": confirmed_publication,
+        "tentative_publication": tentative_publication,
         "stale_trajectories": stale_trajectories,
         "malformed_frame": malformed_frame,
         "numeric_frame_order": numeric_frame_order,

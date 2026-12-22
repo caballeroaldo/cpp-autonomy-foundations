@@ -34,6 +34,16 @@ void exportEvaluationReport(
 
         // Tracking Metrics
 
+        outputFile << "## Tracking Policy\n\n"
+                   << "| Setting | Value |\n|--------|------:|\n"
+                   << "| Maximum Association Distance Squared | " << report.trackerConfig.maxAssociationDistanceSquared << " |\n"
+                   << "| Minimum Consecutive Hits | " << report.trackerConfig.minConsecutiveHits << " |\n"
+                   << "| Tentative Maximum Missed Frames | " << report.trackerConfig.tentativeMaxMissedFrames << " |\n"
+                   << "| Confirmed Maximum Missed Frames | " << report.trackerConfig.maxMissedFrames << " |\n"
+                   << "| Publication Policy | confirmed_from_confirmation |\n\n"
+                   << "Evaluation and trajectories use confirmed observations from the confirmation frame onward. "
+                   << "Tracker counters and prediction errors include both tentative and confirmed activity.\n\n";
+
         outputFile
             << "## Tracking Metrics\n\n";
 
@@ -88,6 +98,9 @@ void exportEvaluationReport(
             << "| Successful Associations | "
             << report.trackerMetrics.successfulAssociations
             << " |\n";
+
+        outputFile << "| Tracks Confirmed | " << report.trackerMetrics.tracksConfirmed << " |\n"
+                   << "| Tentative Tracks Deleted | " << report.trackerMetrics.tentativeTracksDeleted << " |\n";
 
         outputFile
             << "| Missed Associations | "

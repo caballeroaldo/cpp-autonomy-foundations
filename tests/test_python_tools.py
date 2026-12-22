@@ -69,6 +69,7 @@ class PythonToolsTest(unittest.TestCase):
         header = "frame,track_id,pred_x,pred_y,x,y,vel_x,vel_y,prediction_error"
         path.write_text(header + "\n1,2,0,0,1,1,0,0,1.4\n")
         self.assertEqual(visualization.load_frame_data(path)[0].state, "matched")
+        self.assertEqual(visualization.load_frame_data(path)[0].track_status, "confirmed")
         for state in ("created", "matched", "predicted"):
             path.write_text(header + ",state\n1,2,0,0,1,1,0,0,0," + state + "\n")
             self.assertEqual(visualization.load_frame_data(path)[0].state, state)
@@ -81,6 +82,34 @@ class PythonToolsTest(unittest.TestCase):
         for number in (10, 2):
             (self.root / f"track_{number}.csv").write_text("frame,x,y\n1,0,0\n")
         self.assertEqual(list(visualization.load_tracks(self.root)), ["track_2", "track_10"])
+
+    def test_confirmation_status_reader(self):
+        path = self.root / 'frame_data.csv'
+        header = 'frame,track_id,pred_x,pred_y,x,y,vel_x,vel_y,prediction_error,state,track_status\n'
+        for status in ('tentative', 'confirmed'):
+            path.write_text(header + '1,0,0,0,0,0,0,0,0,matched,' + status + '\n')
+            self.assertEqual(visualization.load_frame_data(path)[0].track_status, status)
+        for status in ('', 'deleted', 'Confirmed'):
+            path.write_text(header + '1,0,0,0,0,0,0,0,0,matched,' + status + '\n')
+            with self.assertRaises(ValueError):
+                visualization.load_frame_data(path)
+
+    def test_zero_confirmed_trajectories_and_missing_outputs(self):
+        report = self.root / 'benchmark_report.csv'
+        header = 'Dataset,Method,PublicationPolicy,TracksConfirmed\n'
+        report.write_text(header + 'tentative,Greedy,confirmed_from_confirmation,0\n')
+        self.assertEqual(visualization.load_tracks(self.root), {})
+        report.write_text(header + 'missing,Greedy,confirmed_from_confirmation,1\n')
+        with self.assertRaises(ValueError):
+            visualization.load_tracks(self.root)
+        report.write_text(header + 'stale,Greedy,confirmed_from_confirmation,0\n')
+        (self.root / 'track_0.csv').write_text('frame,x,y\n1,0,0\n')
+        with self.assertRaises(ValueError):
+            visualization.load_tracks(self.root)
+        for count in ('-1', '', 'invalid'):
+            report.write_text(header + 'invalid,Greedy,confirmed_from_confirmation,' + count + '\n')
+            with self.assertRaises(ValueError):
+                visualization.load_tracks(self.root)
 
     def test_completion_marker_and_metadata(self):
         with self.assertRaises(ValueError):

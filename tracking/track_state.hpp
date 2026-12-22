@@ -8,6 +8,7 @@ struct TrackState
 {
     Track track;
     KalmanFilter filter;
+    int consecutiveHits = 0;
 };
 
 #endif

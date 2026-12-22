@@ -289,8 +289,36 @@ adapters without changing the tracking update loop. Owned frames avoid borrowing
 source buffers; an empty frame, EOF, and an exception have separate meanings.
 Bounding boxes, detector metadata, and variable time steps remain later work.
 
-Implementation and local validation are complete; hosted acceptance is pending.
-See the [contract and acceptance guide](DETECTION_INPUT.md).
+Implementation, local validation, documentation, and cross-platform acceptance
+are complete. The user confirmed passing Ubuntu and macOS CI jobs for the
+interface; the milestone is closed. See the
+[contract and closure record](DETECTION_INPUT.md).
+
+---
+
+# AD-012 — Gated Association, Confirmation, and Published Histories
+
+## Decision
+
+Use one inclusive squared-distance gate for both tracker methods. The gated
+Hungarian wrapper permits unmatched inputs and maximizes valid cardinality before
+minimizing distance. Associate confirmed tracks before tentative candidates.
+Confirm after three consecutive observations by default; expire tentative tracks
+on their first miss and confirmed tracks on their fourth consecutive miss.
+
+Publish confirmed observations from the confirmation frame onward, retaining all
+candidate states as diagnostics. Report the policy/configuration and lifecycle
+counters alongside evaluation scores. Frame status is recorded causally and never
+rewritten after confirmation.
+
+## Motivation and validation
+
+The policies reject implausible assignments and short-lived candidates while
+preserving established tracks through short gaps. Confirmation introduces latency
+and can hide pre-publication identity changes from published metrics; diagnostic
+histories are therefore reviewed separately. Local validation passed 91 tests
+and 14 benchmarks. Hosted acceptance remains pending. See the
+[contract](TRACKING_ROBUSTNESS.md) and [metric/acceptance review](TRACKING_ROBUSTNESS_VALIDATION.md).
 
 ---
 

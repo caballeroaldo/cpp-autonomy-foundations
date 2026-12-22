@@ -162,6 +162,17 @@ set_target_properties(test_identity_evaluator PROPERTIES
 # Test Registration and Fixtures
 # ------------------------------------
 
+add_executable(test_association_gating tests/test_association_gating.cpp)
+target_link_libraries(test_association_gating PRIVATE tracking_core)
+set_target_properties(test_association_gating PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+foreach(gating_case IN ITEMS boundaries empty_rectangular unmatched cardinality
+        numeric_limits invalid_inputs tracker_integration exhaustive)
+    add_test(NAME gating_${gating_case} COMMAND $<TARGET_FILE:test_association_gating> ${gating_case})
+    set_tests_properties(gating_${gating_case} PROPERTIES LABELS "regression;gating" TIMEOUT 30)
+endforeach()
+
 add_executable(test_detection_source tests/test_detection_source.cpp)
 set_target_properties(test_detection_source PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
@@ -187,6 +198,43 @@ foreach(source_case IN ITEMS ordering empty_frames eof invalid_filenames missing
         COMMAND $<TARGET_FILE:test_text_directory_detection_source> ${source_case})
     set_tests_properties(text_directory_source_${source_case} PROPERTIES
         LABELS "regression;detection_input;text_directory_source" TIMEOUT 30)
+endforeach()
+
+add_executable(test_tracker_publication
+    tests/test_tracker_publication.cpp
+    tracking/evaluation.cpp tracking/identity_evaluator.cpp
+    tracking/report_export.cpp tracking/csv_report_export.cpp
+    tracking/csv_aggregator.cpp tracking/benchmark_results_export.cpp
+    perception_pipeline/frame_export.cpp
+)
+target_link_libraries(test_tracker_publication PRIVATE tracking_core)
+set_target_properties(test_tracker_publication PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+foreach(method IN ITEMS greedy hungarian)
+    foreach(publication_case IN ITEMS histories completed metrics_reset)
+        add_test(NAME publication_${publication_case}_${method}
+            COMMAND $<TARGET_FILE:test_tracker_publication> ${publication_case} ${method})
+        set_tests_properties(publication_${publication_case}_${method} PROPERTIES
+            LABELS "regression;tracker;publication" TIMEOUT 30)
+    endforeach()
+endforeach()
+add_test(NAME publication_reports COMMAND $<TARGET_FILE:test_tracker_publication> reports)
+set_tests_properties(publication_reports PROPERTIES LABELS "regression;publication" TIMEOUT 30)
+
+add_executable(test_tracker_confirmation tests/test_tracker_confirmation.cpp)
+target_link_libraries(test_tracker_confirmation PRIVATE tracking_core)
+set_target_properties(test_tracker_confirmation PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${TEST_RUNTIME_OUTPUT_DIRECTORY}
+)
+foreach(method IN ITEMS greedy hungarian)
+    foreach(confirmation_case IN ITEMS confirmation tentative_lifecycle confirmed_lifecycle
+            priority subset_mapping prediction_once reset_validation)
+        add_test(NAME tracker_${confirmation_case}_${method}_robustness
+            COMMAND $<TARGET_FILE:test_tracker_confirmation> ${confirmation_case} ${method})
+        set_tests_properties(tracker_${confirmation_case}_${method}_robustness PROPERTIES
+            LABELS "regression;tracker;confirmation" TIMEOUT 30)
+    endforeach()
 endforeach()
 
 add_executable(test_multi_object_tracker tests/test_multi_object_tracker.cpp)
@@ -271,7 +319,8 @@ if(Python3_Interpreter_FOUND)
             benchmark_failure_exit benchmark_stale_reports fixture_failure_reporting
             empty_frame_boundaries numbered_frame_errors pipeline_export_failure
             pipeline_invalid_input_marker benchmark_manifest benchmark_missing_report
-            benchmark_publication_failure benchmark_path_spaces)
+            benchmark_publication_failure benchmark_path_spaces
+            confirmed_publication tentative_publication)
         add_test(NAME regression_${regression}
             COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_workflow_regressions.py" ${regression}
@@ -283,6 +332,8 @@ if(Python3_Interpreter_FOUND)
                 --identity $<TARGET_FILE:test_identity_evaluator>)
         set_tests_properties(regression_${regression} PROPERTIES LABELS "regression" TIMEOUT 30)
     endforeach()
+    set_tests_properties(regression_confirmed_publication regression_tentative_publication
+        PROPERTIES LABELS "regression;publication")
     add_test(NAME test_python_tools
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_python_tools.py")
     set_tests_properties(test_python_tools PROPERTIES LABELS "python" TIMEOUT 30)

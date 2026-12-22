@@ -53,6 +53,8 @@ CSV schemas, lifecycle thresholds, and association policies on the tested suite.
 These synthetic comparisons do not establish real-world tracking performance
 or identical floating-point output across all toolchains.
 
-No extraction acceptance work remains. The next roadmap step is to inspect and
-design a unified detection input interface before implementation. Robustness,
-video ingestion, detector integration, and robotics work remain later steps.
+No extraction acceptance work remains. At closure, the next roadmap item was a
+unified detection input interface, which has since been
+[completed and accepted](DETECTION_INPUT.md). Tracking robustness is now locally
+reviewed with [hosted acceptance pending](TRACKING_ROBUSTNESS_VALIDATION.md).
+Video ingestion, detector integration, and robotics work remain later steps.

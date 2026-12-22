@@ -25,9 +25,10 @@ class FrameRecord:
     vel_y: float
     prediction_error: float
     state: str = "matched"  # Legacy CSVs contain observation rows only.
+    track_status: str = "confirmed"  # Legacy runs published tracks immediately.
 
 
-def experiment_label(output_dir: Path) -> str:
+def experiment_metadata(output_dir: Path) -> dict[str, str]:
     report = output_dir / "benchmark_report.csv"
     if not report.is_file():
         raise ValueError(f"No completed experiment in {output_dir}; run the pipeline successfully first")
@@ -35,7 +36,12 @@ def experiment_label(output_dir: Path) -> str:
         rows = list(csv.DictReader(stream))
     if len(rows) != 1 or not rows[0].get("Dataset") or not rows[0].get("Method"):
         raise ValueError(f"Invalid experiment report: {report}")
-    return f"{rows[0]['Dataset']} | {rows[0]['Method']} association"
+    return rows[0]
+
+
+def experiment_label(output_dir: Path) -> str:
+    row = experiment_metadata(output_dir)
+    return f"{row['Dataset']} | {row['Method']} association"
 
 
 def load_frame_data(csv_path: Path) -> list[FrameRecord]:
@@ -50,9 +56,11 @@ def load_frame_data(csv_path: Path) -> list[FrameRecord]:
             if any(row.get(key) is None or row[key] == "" for key in required):
                 raise ValueError(f"Missing frame-data values in {csv_path}")
             numbers = [float(row[key]) for key in ("pred_x", "pred_y", "x", "y", "vel_x", "vel_y", "prediction_error")]
-            record = FrameRecord(int(row["frame"]), int(row["track_id"]), *numbers, row.get("state", "matched"))
+            record = FrameRecord(int(row["frame"]), int(row["track_id"]), *numbers,
+                                 row.get("state", "matched"), row.get("track_status", "confirmed"))
             key = record.frame, record.track_id
-            if (record.state not in {"created", "matched", "predicted"} or key in seen or
+            if (record.state not in {"created", "matched", "predicted"} or
+                    record.track_status not in {"tentative", "confirmed"} or key in seen or
                     record.frame < 0 or record.track_id < 0 or not all(map(math.isfinite, numbers))):
                 raise ValueError(f"Invalid or duplicate frame state in {csv_path}: {key}")
             seen.add(key)
@@ -72,6 +80,15 @@ def list_available_frames(records: list[FrameRecord]) -> None:
 def load_tracks(output_dir: Path) -> dict[str, list[tuple[int, float, float]]]:
     tracks = {}
     paths = [path for path in output_dir.glob("track_*.csv") if path.stem[6:].isdigit()]
+    metadata = experiment_metadata(output_dir) if (output_dir / "benchmark_report.csv").is_file() else {}
+    expected = None
+    if metadata.get("PublicationPolicy") == "confirmed_from_confirmation":
+        try:
+            expected = int(metadata.get("TracksConfirmed", ""))
+        except (TypeError, ValueError) as error:
+            raise ValueError("Invalid confirmed-track count in completion report") from error
+        if expected < 0 or len(paths) != expected:
+            raise ValueError("Published trajectory count differs from completion report")
     for path in sorted(paths, key=lambda path: int(path.stem[6:])):
         with path.open(newline="", encoding="utf-8") as stream:
             reader = csv.DictReader(stream)
@@ -81,7 +98,7 @@ def load_tracks(output_dir: Path) -> dict[str, list[tuple[int, float, float]]]:
         if any(frame < 0 or not math.isfinite(x) or not math.isfinite(y) for frame, x, y in points):
             raise ValueError(f"Invalid trajectory coordinates in {path}")
         tracks[path.stem] = sorted(points)
-    if not tracks:
+    if not tracks and expected != 0:
         raise ValueError(f"No track_*.csv files in {output_dir}")
     return tracks
 
@@ -114,10 +131,13 @@ def plot_tracks(tracks, save_path: Path, label: str, show=False) -> None:
         axes.plot([p[1] for p in points], [p[2] for p in points], marker="o", label=f"Track {name[6:]}")
         for frame, x, y in points:
             axes.annotate(f"F{frame}", (x, y), xytext=(3, 3), textcoords="offset points", fontsize=6)
-    axes.set(title=f"Observed Kalman state trajectories\n{label}", xlabel="X position", ylabel="Y position")
+    axes.set(title=f"Published observation trajectories\n{label}", xlabel="X position", ylabel="Y position")
     axes.set_aspect("equal", adjustable="datalim")
     axes.grid(True)
-    axes.legend()
+    if tracks:
+        axes.legend()
+    else:
+        axes.text(0.5, 0.5, "No confirmed trajectories", transform=axes.transAxes, ha="center")
     finish(plt, figure, save_path, show)
 
 
@@ -128,15 +148,16 @@ def plot_tracker_frame(records, frame_number: int, save_path: Path, label: str, 
     current = [record for record in records if record.frame == frame_number]
     for record in current:
         color = f"C{record.track_id % 10}"
+        alpha = 0.4 if record.track_status == "tentative" else 1.0
         if record.state == "matched":
-            axes.scatter(record.pred_x, record.pred_y, marker="x", s=90, color=color)
-            axes.plot([record.pred_x, record.x], [record.pred_y, record.y], "--", color=color, alpha=0.5)
+            axes.scatter(record.pred_x, record.pred_y, marker="x", s=90, color=color, alpha=alpha)
+            axes.plot([record.pred_x, record.x], [record.pred_y, record.y], "--", color=color, alpha=0.5 * alpha)
         marker = {"created": "s", "matched": "o", "predicted": "x"}[record.state]
-        axes.scatter(record.x, record.y, marker=marker, s=90, color=color)
+        axes.scatter(record.x, record.y, marker=marker, s=90, color=color, alpha=alpha)
         if record.vel_x or record.vel_y:
             axes.arrow(record.x, record.y, record.vel_x * 1.2, record.vel_y * 1.2,
-                       head_width=3, length_includes_head=True, color=color, alpha=0.7)
-        axes.annotate(f"#{record.track_id} {record.state}", (record.x, record.y),
+                       head_width=3, length_includes_head=True, color=color, alpha=0.7 * alpha)
+        axes.annotate(f"#{record.track_id} {record.track_status} {record.state}", (record.x, record.y),
                       xytext=(4, 5), textcoords="offset points", fontsize=8)
     if records:
         xs = [r.x for r in records] + [r.pred_x for r in records]
@@ -151,8 +172,11 @@ def plot_tracker_frame(records, frame_number: int, save_path: Path, label: str, 
     axes.set(title=f"Tracker state | Frame {frame_number}\n{label}", xlabel="X position", ylabel="Y position")
     axes.set_aspect("equal", adjustable="box")
     axes.grid(True)
-    axes.legend(handles=[Line2D([], [], marker=marker, color="black", linestyle="None", label=state)
-                         for state, marker in [("Created", "s"), ("Matched", "o"), ("Predicted", "x")]])
+    handles = [Line2D([], [], marker=marker, color="black", linestyle="None", label=state)
+               for state, marker in [("Created", "s"), ("Matched", "o"), ("Predicted", "x")]]
+    handles += [Line2D([], [], marker="o", color="black", linestyle="None", alpha=alpha, label=status)
+                for status, alpha in [("Tentative", 0.4), ("Confirmed", 1.0)]]
+    axes.legend(handles=handles)
     finish(plt, figure, save_path, show)
 
 

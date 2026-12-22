@@ -99,8 +99,9 @@ No additional development is required to close this agreed audit scope.
   now labels created, matched, and predicted states and uses experiment metadata.
 - Runtime values remain per-run measurements of ten-frame synthetic scenarios;
   the audit does not establish an algorithm speed ranking or large-scale behavior.
-- Tracker Hungarian still has no distance gate; Greedy is gated. Track confirmation
-  and robustness improvements remain future development. The Hungarian iteration
+- At audit closure, tracker Hungarian had no distance gate; Greedy was gated.
+  Confirmation and robustness were future work; see the [current review](TRACKING_ROBUSTNESS_VALIDATION.md)
+  for subsequent changes. The Hungarian iteration
   cap and numeric tolerance remain existing limits.
 - Identity preservation is a project metric that does not penalize false positives.
   The ground-truth CSV fixtures use integer coordinates; arbitrary real-world

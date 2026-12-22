@@ -26,7 +26,7 @@ TrackerConfig config;
 config.associationMethod = AssociationMethod::Greedy;
 MultiObjectTracker tracker(config);
 auto first = tracker.processFrame(0, {{10.0, 20.0}});
-auto second = tracker.processFrame(1, {}); // Predict and age the existing track.
+auto second = tracker.processFrame(1, {}); // Predict and expire this tentative track.
 auto histories = tracker.allTracks();
 ```
 
@@ -35,7 +35,8 @@ frame numbers must be nonnegative and consecutive after the first call. Empty
 input is a valid frame. Prediction-only records never enter observation histories.
 `TrackingFrameResult` contains frame records, stable track IDs paired with input
 detection indices, deleted IDs, and per-call association timing. Histories and
-filters are not copied into every frame result. The existing CSV schema is unchanged.
+filters are not copied into every frame result. Frame records also capture the
+historical `trackStatus`; exported frame CSVs append `track_status`.
 
 `metrics()` returns a const view of cumulative counters; `activeTrackCount()`
 returns the current count. `activeTrackSnapshot()` and `allTracks()` copy histories
@@ -44,6 +45,20 @@ tracks. `reset()` retains configuration while clearing all sequence state and
 restarting IDs. Invalid configuration, frame order, or nonfinite detections are
 rejected before mutation. If processing itself throws, state queries and further
 processing require reset or reconstruction; there is no full-history rollback.
+
+New tracks are tentative. The default `minConsecutiveHits = 3` counts birth as
+the first hit; `tentativeMaxMissedFrames = 0` discards candidates on their first
+miss. Confirmed tracks retain their status and use `maxMissedFrames = 3`, expiring
+on the fourth consecutive miss. Matches reset misses; tentative misses reset the
+hit streak. Snapshots expose `status` and `confirmedAtFrame`; IDs remain stable.
+Confirmed tracks associate first, then tentative tracks use remaining detections.
+Filters predict once per frame and timings sum both association calls. Active
+counts and `allTracks()` include both statuses. `confirmedTracks()` returns
+completed then active confirmed histories with observations from the confirmation
+frame onward. Main now uses this view for evaluation and trajectory export;
+earlier observations remain diagnostic data. Lifecycle counters and effective
+configuration are included in reports. See the
+[publication contract](../docs/TRACKING_ROBUSTNESS.md).
 
 The orchestrator performs no operational console or filesystem I/O. Main prints
 diagnostics from its results. Existing algorithm debug macros may still print;
@@ -66,9 +81,17 @@ user-confirmed passing Ubuntu and macOS CI jobs. See the
 
 ## Algorithm contracts
 
-The tracker Greedy gate defaults to squared distance 1000. Tracker Hungarian
-currently permits all real pairs in its cost matrix. Gating/track confirmation
-improvements remain on the roadmap. Evaluation uses a separate inclusive distance
+Both tracker methods apply the shared inclusive squared-distance gate, default
+1000; zero permits coincident points. `gatedHungarianAssignment()` permits both
+sides to remain unmatched and maximizes valid cardinality before minimizing
+distance. Greedy retains its detection-order nearest-unused policy. The generic
+solver and evaluation matching are unchanged. Confirmation, lifecycle rules,
+and confirmation-aware publication are implemented. See
+[tracking robustness](../docs/TRACKING_ROBUSTNESS.md).
+The fresh full suite and all benchmarks pass locally; the
+[metric review](../docs/TRACKING_ROBUSTNESS_VALIDATION.md) explains confirmation
+delay, remaining diagnostic switches, and pending hosted acceptance.
+Evaluation uses a separate inclusive distance
 gate of 25 position units and one-to-one matching. These thresholds are different
 policies; the evaluator does not change the tracker.
 

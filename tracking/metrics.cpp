@@ -10,6 +10,8 @@ void printTrackerMetrics(const TrackerMetrics& metrics) {
 
     cout << "Tracks Created: " << metrics.tracksCreated << "\n";
     cout << "Tracks Deleted: " << metrics.tracksDeleted << "\n";
+    cout << "Tracks Confirmed: " << metrics.tracksConfirmed << "\n";
+    cout << "Tentative Tracks Deleted: " << metrics.tentativeTracksDeleted << "\n";
 
     cout << "Successful Associations: " << metrics.successfulAssociations << "\n";
 

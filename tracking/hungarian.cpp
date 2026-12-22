@@ -510,6 +510,62 @@ CostMatrix buildCostMatrix(const std::vector<Point>& predictedPositions, const s
 // Hungarian Solver
 //--------------------------------------------------
 
+std::vector<Association> gatedHungarianAssignment(
+    const std::vector<Point>& predictedPositions,
+    const std::vector<Point>& detections,
+    double maxAssociationDistanceSquared) {
+    validateAssociationInputs(predictedPositions, detections, maxAssociationDistanceSquared);
+    const auto trackCount = predictedPositions.size();
+    const auto detectionCount = detections.size();
+    if (trackCount == 0 || detectionCount == 0) return {};
+    if (trackCount > static_cast<std::size_t>(std::numeric_limits<int>::max()) - detectionCount) {
+        throw std::length_error("Gated assignment matrix exceeds supported indices");
+    }
+
+    // Scale by the largest permitted cost rather than the gate: a very large
+    // gate must not unnecessarily collapse ordinary costs below solver tolerance.
+    double scale = 0.0;
+    bool hasValidPair = false;
+    for (const auto& prediction : predictedPositions) {
+        for (const auto& detection : detections) {
+            const double distance = squaredDistance(prediction, detection);
+            if (isWithinAssociationGate(distance, maxAssociationDistanceSquared)) {
+                hasValidPair = true;
+                scale = std::max(scale, distance);
+            }
+        }
+    }
+    if (!hasValidPair) return {};
+
+    const double unmatchedCost = static_cast<double>(std::min(trackCount, detectionCount)) + 1.0;
+    CostMatrix matrix;
+    matrix.originalTrackCount = trackCount;
+    matrix.originalDetectionCount = detectionCount;
+    matrix.costs.assign(trackCount + detectionCount,
+                        std::vector<double>(trackCount + detectionCount, 0.0));
+    for (std::size_t row = 0; row < trackCount; ++row) {
+        // One dummy column per track permits any number of unmatched tracks.
+        // Dummy rows absorb unused detections at zero cost. Valid costs sum to
+        // at most min(trackCount, detectionCount), so one extra match always wins.
+        std::fill(matrix.costs[row].begin(), matrix.costs[row].end(), unmatchedCost);
+        for (std::size_t col = 0; col < detectionCount; ++col) {
+            const double distance = squaredDistance(predictedPositions[row], detections[col]);
+            matrix.costs[row][col] = isWithinAssociationGate(distance, maxAssociationDistanceSquared)
+                ? (scale > 0.0 ? distance / scale : 0.0) : 2.0 * unmatchedCost;
+        }
+    }
+    auto assignments = hungarianAssignment(std::move(matrix));
+    for (auto& assignment : assignments) {
+        const double distance = squaredDistance(predictedPositions[assignment.trackIndex],
+                                                detections[assignment.detectionIndex]);
+        if (!isWithinAssociationGate(distance, maxAssociationDistanceSquared)) {
+            throw std::logic_error("Gated Hungarian assignment selected a forbidden pair");
+        }
+        assignment.squaredDistance = distance;
+    }
+    return assignments;
+}
+
 std::vector<Association> hungarianAssignment(CostMatrix matrix) {
     // No real pair can be formed, including matrices padded for one empty side.
     if (matrix.costs.empty() || matrix.originalTrackCount == 0 ||

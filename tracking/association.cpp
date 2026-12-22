@@ -2,6 +2,32 @@
 #include "tracker.hpp"
 
 #include <limits>
+#include <cmath>
+#include <stdexcept>
+
+void validateAssociationInputs(const std::vector<Point>& predictedPositions,
+                               const std::vector<Point>& detections,
+                               double maxAssociationDistanceSquared) {
+    if (!std::isfinite(maxAssociationDistanceSquared) || maxAssociationDistanceSquared < 0.0) {
+        throw std::invalid_argument("Association gate must be finite and nonnegative");
+    }
+    for (const auto* points : {&predictedPositions, &detections}) {
+        if (points->size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+            throw std::length_error("Too many points for association indices");
+        }
+        for (const auto& point : *points) {
+            if (!std::isfinite(point.x) || !std::isfinite(point.y)) {
+                throw std::invalid_argument("Association coordinates must be finite");
+            }
+        }
+    }
+}
+
+bool isWithinAssociationGate(double distanceSquared, double maxAssociationDistanceSquared) {
+    return std::isfinite(distanceSquared) && distanceSquared >= 0.0 &&
+           std::isfinite(maxAssociationDistanceSquared) && maxAssociationDistanceSquared >= 0.0 &&
+           distanceSquared <= maxAssociationDistanceSquared;
+}
 
 Association findBestAssociation(Node* kdTree, const Point& detection, const std::vector<bool>& trackUsed) {
     Association result;
@@ -25,6 +51,7 @@ Association findBestAssociation(Node* kdTree, const Point& detection, const std:
 }
 
 std::vector<Association> greedyAssignment(const std::vector<Point>& predictedPositions, const std::vector<Point>& detections, double maxAssociationDistanceSquared) {      
+    validateAssociationInputs(predictedPositions, detections, maxAssociationDistanceSquared);
     std::vector<Association> associations;
 
     std::vector<KDItem> items;
@@ -44,7 +71,8 @@ std::vector<Association> greedyAssignment(const std::vector<Point>& predictedPos
         Association association =  findBestAssociation(root, detection, tracksUsed);
         association.detectionIndex = static_cast<int>(detectionIndex);
 
-        if (association.trackIndex != -1 && association.squaredDistance < maxAssociationDistanceSquared) {
+        if (association.trackIndex != -1 &&
+            isWithinAssociationGate(association.squaredDistance, maxAssociationDistanceSquared)) {
             associations.push_back(association);
 
             tracksUsed[association.trackIndex] = true;

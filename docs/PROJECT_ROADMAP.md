@@ -13,23 +13,37 @@ and all non-timing benchmark metrics matched the pre-extraction baseline.
 The user confirmed passing Ubuntu and macOS CI jobs. See the
 [extraction closure record](MULTI_OBJECT_TRACKER_EXTRACTION.md).
 
-The unified detection-input design is approved. Steps 1 through 3 are complete:
+The unified detection input interface is complete and closed. All four steps
+are complete:
 `DetectionFrame`, `DetectionSource`, and `TextDirectoryDetectionSource` are
 implemented, with five in-memory contract cases and nine concrete source cases.
 Main now consumes the source interface instead of discovering and reading files
 directly. All 60 local tests and all 14 benchmark experiments passed. Compared
 with a fresh pre-integration run, all 79 tracking CSVs were byte-identical and
 all non-timing CSV/Markdown report values were unchanged. Step 4's documentation
-review and CI configuration verification are complete. Both hosted jobs for the
-interface revision remain pending; the [acceptance guide](DETECTION_INPUT.md)
-lists the completion checks. Earlier tracker-extraction CI results do not close
-this milestone.
+review and CI configuration verification are complete. The user confirmed passing
+Ubuntu and macOS CI jobs for the interface, completing cross-platform acceptance.
+See the [contract and closure record](DETECTION_INPUT.md).
+
+The tracking robustness design is approved. Steps 1 through 3 are complete: both methods use
+shared inclusive gating, and Hungarian now supports unmatched alternatives while
+maximizing valid cardinality before minimizing distance. Eight new gating entries
+include 1,200 exhaustive-oracle comparisons. Fourteen new direct tracker cases
+cover confirmation, confirmed-first association, lifecycle, and reset under both
+methods. Confirmation-aware publication, lifecycle/configuration reporting, and
+status-aware visualization are implemented, with nine publication regressions.
+The fresh step 4 Release run passed all 91 tests and 14 benchmarks. Metric review,
+publication audits, documentation review, and CI configuration verification are
+complete. Hosted Ubuntu/macOS acceptance for this revision remains pending;
+the [validation record](TRACKING_ROBUSTNESS_VALIDATION.md) explains score changes
+and the remaining acceptance steps. See [tracking robustness](TRACKING_ROBUSTNESS.md)
+for the implemented contracts. This milestone is not yet closed.
 
 The development sequence is:
 
 1. Extract reusable tracking orchestration from the perception executable — complete.
-2. Define a unified detection input interface — implemented and integrated; final acceptance pending.
-3. Improve tracking robustness through gating, track confirmation, and lifecycle management.
+2. Define a unified detection input interface — complete.
+3. Improve tracking robustness through gating, track confirmation, and lifecycle management — locally validated and reviewed; hosted acceptance pending.
 4. Integrate OpenCV video ingestion.
 5. Integrate a pretrained YOLO detector using ONNX.
 6. Extend evaluation to annotated real-world driving datasets.

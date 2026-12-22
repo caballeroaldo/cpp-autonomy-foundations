@@ -26,7 +26,9 @@ void exportBenchmarkReportCsv(const BenchmarkReport& report, const std::string& 
             << "AveragePredictionError,"
             << "MaximumPredictionError,"
             << "TotalAssociationRuntimeMs,"
-            << "AverageAssociationRuntimeMs\n";
+            << "AverageAssociationRuntimeMs,"
+            << "TracksConfirmed,TentativeTracksDeleted,MaxAssociationDistanceSquared,"
+            << "MinConsecutiveHits,TentativeMaxMissedFrames,MaxMissedFrames,PublicationPolicy\n";
 
         // Experiment Data
         std::string method;
@@ -65,6 +67,12 @@ void exportBenchmarkReportCsv(const BenchmarkReport& report, const std::string& 
             outputFile << 0.0;
         }
 
-        outputFile << '\n';
+        outputFile << ',' << report.trackerMetrics.tracksConfirmed
+                   << ',' << report.trackerMetrics.tentativeTracksDeleted
+                   << ',' << report.trackerConfig.maxAssociationDistanceSquared
+                   << ',' << report.trackerConfig.minConsecutiveHits
+                   << ',' << report.trackerConfig.tentativeMaxMissedFrames
+                   << ',' << report.trackerConfig.maxMissedFrames
+                   << ",confirmed_from_confirmation\n";
     });
 }

@@ -22,10 +22,15 @@ public:
     TrackingFrameResult processFrame(int frameNumber, const std::vector<Point>& detections);
 
     const TrackerMetrics& metrics() const;
+    // Includes tentative candidates; snapshots/history queries retain both statuses.
     std::size_t activeTrackCount() const;
     std::vector<Track> activeTrackSnapshot() const;
     // Completed histories in deletion order, followed by current active histories.
     std::vector<Track> allTracks() const;
+
+    // Completed then active confirmed tracks, with only observations at/after
+    // their confirmation frame. Diagnostic histories remain intact in allTracks().
+    std::vector<Track> confirmedTracks() const;
 
     // Retains configuration; clears tracks, histories, IDs, metrics, and frame order.
     void reset();

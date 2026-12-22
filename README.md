@@ -74,8 +74,9 @@ experiments, and the user confirmed passing Ubuntu and macOS CI jobs after the
 portable-header fix.
 See the [audit record](docs/V1_AUDIT.md) for evidence, validation scope, and limits.
 
-Greedy association applies a distance gate; tracker Hungarian association currently
-does not. Evaluation uses its own one-to-one distance-gated matching. The four
+Both tracker association methods now use an inclusive squared-distance gate;
+Hungarian explicitly permits unmatched points. Evaluation uses its own separate
+one-to-one distance-gated matching. The four
 identity metrics are project-specific, and preservation alone does not measure
 false positives. Single short-run timings are not performance conclusions.
 
@@ -86,19 +87,28 @@ false positives. Single short-run timings are not performance conclusions.
 - [Tracker Extraction Closure](docs/MULTI_OBJECT_TRACKER_EXTRACTION.md)
 - [Tracking Components](tracking/README.md)
 - [Perception Pipeline](perception_pipeline/README.md)
-- [Detection Input Contract and Acceptance](docs/DETECTION_INPUT.md)
+- [Detection Input Contract and Closure](docs/DETECTION_INPUT.md)
 - [Evaluation Contract](docs/EVALUATION_METRICS.md)
 - [Frame and Artifact Contract](docs/PIPELINE_WORKFLOW.md)
-- [Current Benchmark Snapshot](docs/BENCHMARK_RESULTS.md)
+- [Current Robustness Benchmark Review](docs/TRACKING_ROBUSTNESS_VALIDATION.md)
+- [Historical Audit Benchmark Snapshot](docs/BENCHMARK_RESULTS.md)
 - [Design Decisions](docs/PROJECT_DECISIONS.md)
 - [Roadmap](docs/PROJECT_ROADMAP.md)
+- [Tracking Robustness Progress](docs/TRACKING_ROBUSTNESS.md)
 
 Development follows the [roadmap](docs/PROJECT_ROADMAP.md). The unified detection
 input contract, text-directory source, and pipeline integration are implemented;
 all 60 local tests passed, and 14 benchmarks retained identical tracking outputs
-and non-timing metrics. Documentation review and CI configuration verification
-are complete; [Ubuntu/macOS acceptance](docs/DETECTION_INPUT.md) remains pending.
-Later steps are robust association/lifecycle handling, OpenCV video,
+and non-timing metrics. Documentation and cross-platform acceptance are complete:
+the user confirmed passing Ubuntu and macOS CI jobs, closing this milestone.
+See the [contract and closure record](docs/DETECTION_INPUT.md).
+The tracking robustness design is approved: shared gating, gated Hungarian
+assignment, confirmation, confirmed-first association, and lifecycle rules are
+implemented, along with confirmation-aware publication, reporting, and visualization.
+The fresh local run passed all 91 tests and 14 benchmarks. Metric/documentation
+review and CI configuration verification are complete; hosted Ubuntu/macOS
+acceptance remains pending. See the [review and acceptance steps](docs/TRACKING_ROBUSTNESS_VALIDATION.md).
+Later steps include OpenCV video,
 YOLO/ONNX inference, real-world evaluation, ROS 2 integration
 on Linux, and CUDA/TensorRT/NVIDIA DRIVE investigation. Those later integrations
-are not implemented; Ubuntu and macOS CI already validate the tracker extraction.
+are not implemented.

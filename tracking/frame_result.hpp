@@ -20,6 +20,9 @@ struct FrameRecord{
     // Zero is a placeholder unless state == Matched.
     double predictionError;
     FrameState state = FrameState::Matched;
+    // Captured at this frame; never retrospectively promoted. Default supports
+    // legacy manually constructed records, whose tracks were immediately active.
+    TrackStatus trackStatus = TrackStatus::Confirmed;
 };
 
 // Stable track identity paired with the caller's detection index for diagnostics.
